@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: composer lint
+        if: matrix.php == '8.4'
+      - run: composer analyse -- --no-progress
+        if: matrix.php == '8.4'
+      - run: composer test
+      - run: composer audit
+        if: matrix.php == '8.4'
+
+  assets:
+    name: Assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t ifindmovies .
+      - name: Check that it starts
+        run: |
+          docker run -d --name app -p 8080:8080 -e APP_KEY="base64:$(openssl rand -base64 32)" ifindmovies
+          curl --retry 10 --retry-delay 2 --retry-all-errors -fsS http://localhost:8080/up > /dev/null
+      - if: failure()
+        run: docker logs app
