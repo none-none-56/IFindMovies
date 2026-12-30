@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import '@fontsource/lato/400.css';
+@import '@fontsource/lato/700.css';
+
+@theme {
+    --font-sans: 'Lato', ui-sans-serif, system-ui, sans-serif;
+}
+
+[x-cloak] {
+    display: none !important;
+}
