@@ -1,48 +1,52 @@
-
 # IFindMovies
 
-An IMDb-like movie guide website that offers information related to films, television programs, casts, ratings and trailers with consistent updates. Built using Laravel, Tailwind CSS, Livewire and Alpine.js
+[![CI](https://github.com/none-none-56/IFindMovies/actions/workflows/ci.yml/badge.svg)](https://github.com/none-none-56/IFindMovies/actions/workflows/ci.yml)
 
-[![wakatime](https://wakatime.com/badge/github/SuhairShareef/IFindMovies.svg)](https://wakatime.com/badge/github/SuhairShareef/IFindMovies)
+Browse popular and now playing movies, search, and see cast, images and trailers. Built with Laravel, Livewire and Tailwind CSS, using data from [TMDB](https://www.themoviedb.org).
 
-## Downloading IFindMovies
+## Run it
 
-To clone the current master:
+You need a free TMDB token. Create one in your [TMDB API settings](https://www.themoviedb.org/settings/api) and copy the "API Read Access Token".
+
+You also need PHP 8.3+, Composer and Node 22+.
+
 ```console
-$ git clone https://github.com/SuhairShareef/IFindMovies.git
+git clone https://github.com/none-none-56/IFindMovies.git
+cd IFindMovies
+composer install
+npm install && npm run build
+cp .env.example .env
+php artisan key:generate
 ```
 
-  
-## Environment Variables
+Put your token in `.env` as `TMDB_TOKEN`, then run `php artisan serve` and open http://localhost:8000.
 
-To run this project, you will need to add the following environment variables to your .env file
+### With Docker
 
-`MOVIES_DB_TOKEN= "your TMDB API token"` 
+```console
+export TMDB_TOKEN=your-token
+export APP_KEY="base64:$(openssl rand -base64 32)"
+docker compose up --build
+```
 
-`MOVIES_DB_URL=https://api.themoviedb.org/3/`
+Then open http://localhost:8080. Keep the same `APP_KEY` between runs.
 
-  
-## Tech Stack
+## Checks
 
-**Client:** TailwindCSS, Javascript, SCSS
+```console
+composer lint
+composer analyse
+composer test
+```
 
-**Server:** Laravel
+The tests use fake TMDB responses, so they don't need a token.
 
-  
-## Demo
+## Next
 
-https://youtu.be/jgDLbpij6Rk
+The plan is to answer one question: what can we all watch? Friends in different countries open a shared link, pick their country and streaming services, and vote on the movies everyone can stream.
 
-  
 ## License
 
-https://github.com/SuhairShareef/IFindMovies/blob/master/LICENSE
+[MIT](LICENSE)
 
-  
-## Acknowledgements
-
- - [TMDb](https://www.themoviedb.org/documentation/api)
- - [TailwindCSS](https://tailwindcss.com/docs)
-
-
- 
+This product uses the TMDB API but is not endorsed or certified by TMDB.
