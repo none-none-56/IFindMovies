@@ -2,27 +2,16 @@
 
 namespace App\Providers;
 
+use App\Tmdb\Client;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     *
-     * @return void
-     */
-    public function register()
+    public function register(): void
     {
-        //
-    }
-
-    /**
-     * Bootstrap any application services.
-     *
-     * @return void
-     */
-    public function boot()
-    {
-        //
+        $this->app->singleton(Client::class, fn () => new Client(
+            (string) config('services.tmdb.url'),
+            (string) config('services.tmdb.token'),
+        ));
     }
 }
