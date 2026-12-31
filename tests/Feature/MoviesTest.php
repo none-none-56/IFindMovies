@@ -57,7 +57,7 @@ class MoviesTest extends TestCase
             'runtime' => 104,
             'genres' => [['id' => 35, 'name' => 'Comedy']],
             'credits' => [
-                'cast' => [['name' => 'Some Actor', 'character' => 'Hero', 'profile_path' => null]],
+                'cast' => [['id' => 5, 'name' => 'Some Actor', 'character' => 'Hero', 'profile_path' => null]],
                 'crew' => [
                     ['id' => 9, 'name' => 'Some Editor', 'job' => 'Editor'],
                     ['id' => 7, 'name' => 'Some Director', 'job' => 'Director'],
@@ -73,7 +73,7 @@ class MoviesTest extends TestCase
 
         $this->get('/movies/1')
             ->assertOk()
-            ->assertSee(['Fake Movie', '104 min', 'Some Actor', 'Hero', 'Director, Writer', 'abc123', '/backdrop.jpg'])
+            ->assertSee(['Fake Movie', '104 min', 'Some Actor', 'Hero', 'Director, Writer', 'abc123', '/backdrop.jpg', route('actors.show', 5)])
             ->assertDontSee(['Some Editor', 'teaser']);
     }
 

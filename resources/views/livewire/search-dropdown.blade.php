@@ -9,7 +9,7 @@
         }
     ">
     <input wire:model.live.debounce.400ms="search" x-ref="search" type="search" maxlength="100" autocomplete="off"
-        aria-label="Search movies" placeholder="Search movies (press /)"
+        aria-label="Search movies, TV shows and actors" placeholder="Search (press /)"
         @focus="open = true" @input="open = true"
         class="w-full rounded-full bg-gray-800 px-4 py-2 text-sm placeholder:text-gray-400 focus:outline-2 focus:outline-orange-400">
 
@@ -19,19 +19,17 @@
             @if ($failed)
                 <p class="p-3">Search isn't working right now. Try again in a minute.</p>
             @else
-                @forelse ($results as $movie)
-                    <a href="{{ route('movies.show', $movie->id) }}" wire:key="{{ $movie->id }}"
+                @forelse ($results as $result)
+                    <a href="{{ $result->url }}" wire:key="{{ $result->key }}"
                         class="flex items-center gap-3 border-b border-gray-700 p-3 last:border-0 hover:bg-gray-700 focus:bg-gray-700">
                         <span class="w-8 shrink-0">
-                            @if ($movie->posterPath)
-                                <img src="{{ $movie->poster('w92') }}" alt="" class="rounded">
+                            @if ($result->image)
+                                <img src="{{ $result->image }}" alt="" class="rounded">
                             @endif
                         </span>
                         <span>
-                            {{ $movie->title }}
-                            @if ($movie->releaseDate)
-                                <span class="text-gray-400">({{ $movie->releaseDate->year }})</span>
-                            @endif
+                            {{ $result->name }}
+                            <span class="block text-xs text-gray-400">{{ $result->detail }}</span>
                         </span>
                     </a>
                 @empty

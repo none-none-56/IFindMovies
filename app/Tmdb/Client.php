@@ -20,28 +20,67 @@ class Client
         private readonly string $token,
     ) {}
 
-    /** @return Collection<int, Movie> */
-    public function popular(): Collection
+    /** @return Collection<int, Title> */
+    public function popular(string $type): Collection
     {
-        return $this->movies($this->cached('movie/popular', [], self::HOUR));
+        return $this->titles($type, $this->cached("{$type}/popular", [], self::HOUR));
     }
 
-    /** @return Collection<int, Movie> */
+    /** @return Collection<int, Title> */
     public function nowPlaying(): Collection
     {
-        return $this->movies($this->cached('movie/now_playing', [], self::HOUR));
+        return $this->titles('movie', $this->cached('movie/now_playing', [], self::HOUR));
     }
 
-    /** @return Collection<int, Movie> */
+    /** @return Collection<int, Title> */
+    public function topRated(string $type): Collection
+    {
+        return $this->titles($type, $this->cached("{$type}/top_rated", [], self::HOUR));
+    }
+
+    /** @return Collection<int, SearchResult> */
     public function search(string $query): Collection
     {
-        return $this->movies($this->cached('search/movie', ['query' => $query], self::HOUR));
+        /** @var list<array<string, mixed>> $results */
+        $results = $this->cached('search/multi', ['query' => $query], self::HOUR)['results'] ?? [];
+
+        return collect($results)
+            ->whereIn('media_type', ['movie', 'tv', 'person'])
+            ->map(fn (array $result) => SearchResult::fromApi($result))
+            ->values();
     }
 
-    public function movie(int $id): ?MovieDetails
+    public function title(string $type, int $id): ?TitleDetails
+    {
+        $title = $this->find("{$type}/{$id}", ['append_to_response' => 'credits,videos,images']);
+
+        return $title ? TitleDetails::fromApi($type, $title) : null;
+    }
+
+    /** @return Collection<int, Person> */
+    public function popularPeople(): Collection
+    {
+        /** @var list<array<string, mixed>> $results */
+        $results = $this->cached('person/popular', [], self::HOUR)['results'] ?? [];
+
+        return collect($results)->map(fn (array $person) => Person::fromApi($person));
+    }
+
+    public function person(int $id): ?PersonDetails
+    {
+        $person = $this->find("person/{$id}", ['append_to_response' => 'combined_credits']);
+
+        return $person ? PersonDetails::fromApi($person) : null;
+    }
+
+    /**
+     * @param  array<string, string>  $query
+     * @return array<string, mixed>|null
+     */
+    private function find(string $path, array $query): ?array
     {
         try {
-            $movie = $this->cached("movie/{$id}", ['append_to_response' => 'credits,videos,images'], self::DAY);
+            return $this->cached($path, $query, self::DAY);
         } catch (TmdbUnavailable $e) {
             if ($e->getCode() === 404) {
                 return null;
@@ -49,27 +88,19 @@ class Client
 
             throw $e;
         }
-
-        return MovieDetails::fromApi($movie);
-    }
-
-    /** @return array<int, string> */
-    private function genres(): array
-    {
-        return array_column($this->cached('genre/movie/list', [], self::DAY)['genres'] ?? [], 'name', 'id');
     }
 
     /**
      * @param  array<string, mixed>  $response
-     * @return Collection<int, Movie>
+     * @return Collection<int, Title>
      */
-    private function movies(array $response): Collection
+    private function titles(string $type, array $response): Collection
     {
         /** @var list<array<string, mixed>> $results */
         $results = $response['results'] ?? [];
-        $genres = $this->genres();
+        $genres = array_column($this->cached("genre/{$type}/list", [], self::DAY)['genres'] ?? [], 'name', 'id');
 
-        return collect($results)->map(fn (array $movie) => Movie::fromApi($movie, $genres));
+        return collect($results)->map(fn (array $title) => Title::fromApi($type, $title, $genres));
     }
 
     /**

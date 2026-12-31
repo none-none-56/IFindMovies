@@ -3,22 +3,24 @@
 namespace App\Tmdb;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 
-readonly class MovieDetails
+readonly class TitleDetails
 {
     /**
      * @param  list<string>  $genres
      * @param  list<array{name: string, job: string}>  $crew
-     * @param  list<array{name: string, character: string, photo: ?string}>  $cast
+     * @param  list<array{id: int, name: string, character: string, photo: ?string}>  $cast
      * @param  list<array{thumb: string, full: string}>  $images
      */
     public function __construct(
+        public string $type,
         public int $id,
         public string $title,
         public string $overview,
         public ?string $poster,
         public ?CarbonImmutable $releaseDate,
-        public ?int $runtime,
+        public ?string $length,
         public ?int $score,
         public array $genres,
         public array $crew,
@@ -28,31 +30,56 @@ readonly class MovieDetails
     ) {}
 
     /** @param  array<string, mixed>  $data */
-    public static function fromApi(array $data): self
+    public static function fromApi(string $type, array $data): self
     {
         return new self(
+            type: $type,
             id: $data['id'],
-            title: $data['title'],
+            title: Title::name($data),
             overview: $data['overview'] ?? '',
             poster: Image::url($data['poster_path'] ?? null, 'w500'),
-            releaseDate: Movie::date($data),
-            runtime: ($data['runtime'] ?? 0) ?: null,
-            score: Movie::score($data),
+            releaseDate: Title::date($data),
+            length: self::length($data),
+            score: Title::score($data),
             genres: array_column($data['genres'] ?? [], 'name'),
-            crew: self::crew($data['credits']['crew'] ?? []),
+            crew: $type === 'tv'
+                ? self::creators($data['created_by'] ?? [])
+                : self::crew($data['credits']['crew'] ?? []),
             cast: self::cast($data['credits']['cast'] ?? []),
             images: self::images($data['images']['backdrops'] ?? []),
             trailer: self::trailer($data['videos']['results'] ?? []),
         );
     }
 
+    /** @param  array<string, mixed>  $data */
+    private static function length(array $data): ?string
+    {
+        if ($data['runtime'] ?? 0) {
+            return "{$data['runtime']} min";
+        }
+
+        $seasons = $data['number_of_seasons'] ?? 0;
+
+        return $seasons ? $seasons.' '.Str::plural('season', $seasons) : null;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $creators
+     * @return list<array{name: string, job: string}>
+     */
+    private static function creators(array $creators): array
+    {
+        return array_map(fn (array $person) => ['name' => $person['name'], 'job' => 'Creator'], $creators);
+    }
+
     /**
      * @param  list<array<string, mixed>>  $cast
-     * @return list<array{name: string, character: string, photo: ?string}>
+     * @return list<array{id: int, name: string, character: string, photo: ?string}>
      */
     private static function cast(array $cast): array
     {
         return array_map(fn (array $person) => [
+            'id' => $person['id'],
             'name' => $person['name'],
             'character' => $person['character'] ?? '',
             'photo' => Image::url($person['profile_path'] ?? null, 'w342'),

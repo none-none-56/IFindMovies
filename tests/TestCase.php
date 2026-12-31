@@ -39,7 +39,7 @@ abstract class TestCase extends BaseTestCase
     {
         Http::fake([
             ...$responses,
-            '*/genre/movie/list*' => Http::response(['genres' => [['id' => 35, 'name' => 'Comedy']]]),
+            '*/genre/*/list*' => Http::response(['genres' => [['id' => 35, 'name' => 'Comedy']]]),
         ]);
     }
 }

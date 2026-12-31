@@ -11,10 +11,17 @@
 <body class="flex min-h-screen flex-col bg-gray-900 font-sans text-white">
     <header class="border-b border-gray-800">
         <nav class="container mx-auto flex flex-col items-center justify-between gap-4 px-4 py-5 sm:flex-row">
-            <a href="{{ route('movies.index') }}" class="flex items-center gap-3 text-xl font-bold hover:opacity-75">
-                <img src="/favicon.svg" alt="" class="size-8">
-                IFindMovies
-            </a>
+            <div class="flex flex-col items-center gap-x-10 gap-y-3 md:flex-row">
+                <a href="{{ route('movies.index') }}" class="flex items-center gap-3 text-xl font-bold hover:opacity-75">
+                    <img src="/favicon.svg" alt="" class="size-8">
+                    IFindMovies
+                </a>
+                <ul class="flex gap-6">
+                    <x-nav-link route="movies" label="Movies" />
+                    <x-nav-link route="tv" label="TV shows" />
+                    <x-nav-link route="actors" label="Actors" />
+                </ul>
+            </div>
             <livewire:search-dropdown />
         </nav>
     </header>
@@ -24,10 +31,10 @@
     </main>
 
     <footer class="border-t border-gray-800">
-        <p class="container mx-auto px-4 py-6 text-sm text-gray-400">
-            This product uses the <a href="https://www.themoviedb.org" class="underline hover:text-white">TMDB</a> API
-            but is not endorsed or certified by TMDB.
-        </p>
+        <div class="container mx-auto flex items-center gap-4 px-4 py-6 text-sm text-gray-400">
+            <a href="https://www.themoviedb.org" class="shrink-0"><img src="/tmdb.svg" alt="TMDB" class="size-10"></a>
+            <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        </div>
     </footer>
 
     @livewireScripts

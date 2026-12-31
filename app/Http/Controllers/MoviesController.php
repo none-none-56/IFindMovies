@@ -10,15 +10,16 @@ class MoviesController extends Controller
     public function index(Client $tmdb): View
     {
         return view('index', [
-            'popular' => $tmdb->popular(),
-            'nowPlaying' => $tmdb->nowPlaying(),
+            'heading' => 'Movies',
+            'sections' => [
+                'Popular movies' => $tmdb->popular('movie'),
+                'Now playing' => $tmdb->nowPlaying(),
+            ],
         ]);
     }
 
     public function show(Client $tmdb, int $id): View
     {
-        return view('show', [
-            'movie' => $tmdb->movie($id) ?? abort(404),
-        ]);
+        return view('show', ['title' => $tmdb->title('movie', $id) ?? abort(404)]);
     }
 }

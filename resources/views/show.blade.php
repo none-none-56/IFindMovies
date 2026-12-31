@@ -1,32 +1,32 @@
 @extends('layouts.main')
 
-@section('title', $movie->title)
+@section('title', $title->title)
 
 @section('content')
     <section class="border-b border-gray-800">
         <div class="container mx-auto flex flex-col gap-10 px-4 py-12 md:flex-row md:gap-16">
             <div class="w-64 shrink-0 md:w-80">
-                <x-poster :src="$movie->poster" :alt="$movie->title" />
+                <x-poster :src="$title->poster" :alt="$title->title" />
             </div>
 
             <div>
-                <h1 class="text-4xl font-bold">{{ $movie->title }}</h1>
+                <h1 class="text-4xl font-bold">{{ $title->title }}</h1>
                 <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-400">
-                    <x-score :score="$movie->score" />
-                    @if ($movie->releaseDate)
-                        <span>{{ $movie->releaseDate->format('M d, Y') }}</span>
+                    <x-score :score="$title->score" />
+                    @if ($title->releaseDate)
+                        <span>{{ $title->releaseDate->format('M d, Y') }}</span>
                     @endif
-                    @if ($movie->runtime)
-                        <span>{{ $movie->runtime }} min</span>
+                    @if ($title->length)
+                        <span>{{ $title->length }}</span>
                     @endif
-                    <span>{{ implode(', ', $movie->genres) }}</span>
+                    <span>{{ implode(', ', $title->genres) }}</span>
                 </p>
 
-                <p class="mt-8 max-w-prose text-gray-300">{{ $movie->overview }}</p>
+                <p class="mt-8 max-w-prose text-gray-300">{{ $title->overview }}</p>
 
-                @if ($movie->crew)
+                @if ($title->crew)
                     <dl class="mt-10 flex flex-wrap gap-x-12 gap-y-4">
-                        @foreach ($movie->crew as $person)
+                        @foreach ($title->crew as $person)
                             <div>
                                 <dt>{{ $person['name'] }}</dt>
                                 <dd class="text-sm text-gray-400">{{ $person['job'] }}</dd>
@@ -35,16 +35,16 @@
                     </dl>
                 @endif
 
-                @if ($movie->trailer)
+                @if ($title->trailer)
                     <div x-data="{ src: null }" class="mt-10">
-                        <button type="button" @click="src = @js($movie->trailer); $refs.trailer.showModal()"
+                        <button type="button" @click="src = @js($title->trailer); $refs.trailer.showModal()"
                             class="cursor-pointer rounded bg-orange-400 px-5 py-3 font-bold text-gray-900 hover:bg-orange-300">
                             Play trailer
                         </button>
 
                         <x-dialog x-ref="trailer" @close="src = null">
                             <template x-if="src">
-                                <iframe :src="src" title="Trailer for {{ $movie->title }}" class="aspect-video w-full"
+                                <iframe :src="src" title="Trailer for {{ $title->title }}" class="aspect-video w-full"
                                     allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
                             </template>
                         </x-dialog>
@@ -54,32 +54,28 @@
         </div>
     </section>
 
-    @if ($movie->cast)
+    @if ($title->cast)
         <section class="border-b border-gray-800">
             <div class="container mx-auto px-4 py-12">
                 <h2 class="text-3xl font-bold">Cast</h2>
                 <div class="mt-6 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 lg:grid-cols-5">
-                    @foreach ($movie->cast as $person)
-                        <div>
-                            <x-poster :src="$person['photo']" :alt="$person['name']" />
-                            <p class="mt-2">{{ $person['name'] }}</p>
-                            <p class="text-sm text-gray-400">{{ $person['character'] }}</p>
-                        </div>
+                    @foreach ($title->cast as $person)
+                        <x-person-card :id="$person['id']" :name="$person['name']" :photo="$person['photo']" :detail="$person['character']" />
                     @endforeach
                 </div>
             </div>
         </section>
     @endif
 
-    @if ($movie->images)
+    @if ($title->images)
         <section x-data="{ image: null }">
             <div class="container mx-auto px-4 py-12">
                 <h2 class="text-3xl font-bold">Images</h2>
                 <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($movie->images as $image)
+                    @foreach ($title->images as $image)
                         <button type="button" class="cursor-pointer hover:opacity-75"
                             @click="image = @js($image['full']); $refs.viewer.showModal()">
-                            <img src="{{ $image['thumb'] }}" alt="Open image {{ $loop->iteration }} from {{ $movie->title }}"
+                            <img src="{{ $image['thumb'] }}" alt="Open image {{ $loop->iteration }} from {{ $title->title }}"
                                 loading="lazy" class="aspect-video w-full rounded bg-gray-800 object-cover">
                         </button>
                     @endforeach
@@ -88,7 +84,7 @@
 
             <x-dialog x-ref="viewer" @close="image = null">
                 <template x-if="image">
-                    <img :src="image" alt="Image from {{ $movie->title }}" class="w-full">
+                    <img :src="image" alt="Image from {{ $title->title }}" class="w-full">
                 </template>
             </x-dialog>
         </section>
