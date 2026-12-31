@@ -3,7 +3,10 @@
 namespace App\Tmdb;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -14,6 +17,9 @@ class Client
     private const HOUR = 3600;
 
     private const DAY = 86400;
+
+    // Streaming only. Everyone can already rent or buy almost anything.
+    private const STREAMING = ['flatrate', 'free', 'ads'];
 
     public function __construct(
         private readonly string $url,
@@ -66,6 +72,74 @@ class Client
         asort($regions);
 
         return $regions;
+    }
+
+    /** @return Collection<int, Service> Most used first */
+    public function services(string $region): Collection
+    {
+        /** @var list<array<string, mixed>> $services */
+        $services = $this->cached('watch/providers/movie', ['watch_region' => $region], self::DAY)['results'] ?? [];
+        $byPriority = collect($services)
+            ->sortBy(fn (array $service) => $service['display_priorities'][$region] ?? PHP_INT_MAX);
+
+        return collect(Service::list($byPriority->all()));
+    }
+
+    /**
+     * A page of movies streaming on any of the services, most popular first.
+     *
+     * @param  list<int>  $services
+     * @return array{total: int, pages: int, movies: Collection<int, Title>}
+     */
+    public function streamingOn(string $region, array $services, int $page = 1): array
+    {
+        $response = $this->cached('discover/movie', [
+            'watch_region' => $region,
+            'with_watch_providers' => implode('|', $services),
+            'with_watch_monetization_types' => implode('|', self::STREAMING),
+            'sort_by' => 'popularity.desc',
+            'page' => (string) $page,
+        ], self::HOUR);
+
+        return [
+            'total' => $response['total_results'] ?? 0,
+            'pages' => $response['total_pages'] ?? 0,
+            'movies' => $this->titles('movie', $response),
+        ];
+    }
+
+    /**
+     * Which services stream each movie, in every country.
+     * Movies we couldn't look up are left out, so callers never treat them as available.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array<string, list<int>>> Service ids by movie id and country code
+     */
+    public function streamingServices(array $ids): array
+    {
+        $key = fn (int $id) => "tmdb:streaming:{$id}";
+        $found = array_filter(array_combine($ids, array_map(fn (int $id) => Cache::get($key($id)), $ids)), is_array(...));
+        $missing = array_values(array_diff($ids, array_keys($found)));
+
+        $responses = $missing ? Http::pool(fn (Pool $pool) => array_map(
+            fn (int $id) => $this->configure($pool->as((string) $id))->get("movie/{$id}/watch/providers"), $missing,
+        ), 10) : [];
+
+        foreach ($missing as $id) {
+            $response = $responses[$id] ?? null;
+
+            if (! $response instanceof Response || ! $response->successful()) {
+                continue;
+            }
+
+            $found[$id] = array_map(fn (array $offers) => array_values(array_unique(array_column(
+                array_merge(...array_map(fn (string $kind) => $offers[$kind] ?? [], self::STREAMING)), 'provider_id',
+            ))), $response->json('results') ?? []);
+
+            Cache::put($key($id), $found[$id], self::DAY);
+        }
+
+        return $found;
     }
 
     /** @return Collection<int, Person> */
@@ -135,11 +209,7 @@ class Client
     private function get(string $path, array $query): array
     {
         try {
-            return Http::baseUrl($this->url)
-                ->withToken($this->token)
-                ->acceptJson()
-                ->connectTimeout(3)
-                ->timeout(8)
+            return $this->configure(Http::createPendingRequest())
                 ->retry(2, 200, fn (Throwable $e) => $e instanceof ConnectionException
                     || ($e instanceof RequestException && $e->response->serverError()))
                 ->get($path, $query)
@@ -150,5 +220,15 @@ class Client
         } catch (ConnectionException $e) {
             throw new TmdbUnavailable("Could not reach TMDB for {$path}", 0, $e);
         }
+    }
+
+    private function configure(PendingRequest $request): PendingRequest
+    {
+        return $request
+            ->baseUrl($this->url)
+            ->withToken($this->token)
+            ->acceptJson()
+            ->connectTimeout(3)
+            ->timeout(8);
     }
 }

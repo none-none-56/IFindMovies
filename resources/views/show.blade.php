@@ -37,10 +37,7 @@
 
                 @if ($title->trailer)
                     <div x-data="{ src: null }" class="mt-10">
-                        <button type="button" @click="src = @js($title->trailer); $refs.trailer.showModal()"
-                            class="cursor-pointer rounded bg-orange-400 px-5 py-3 font-bold text-gray-900 hover:bg-orange-300">
-                            Play trailer
-                        </button>
+                        <x-button type="button" @click="src = {{ Js::from($title->trailer) }}; $refs.trailer.showModal()">Play trailer</x-button>
 
                         <x-dialog x-ref="trailer" @close="src = null">
                             <template x-if="src">

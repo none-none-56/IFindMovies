@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@hasSection('title')@yield('title') - @endif{{ config('app.name') }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    @yield('head')
     @vite('resources/css/app.css')
     @livewireStyles
 </head>
@@ -16,10 +17,11 @@
                     <img src="/favicon.svg" alt="" class="size-8">
                     IFindMovies
                 </a>
-                <ul class="flex gap-6">
+                <ul class="flex flex-wrap justify-center gap-x-6 gap-y-2">
                     <x-nav-link route="movies" label="Movies" />
                     <x-nav-link route="tv" label="TV shows" />
                     <x-nav-link route="actors" label="Actors" />
+                    <x-nav-link route="rooms" label="Watch together" />
                 </ul>
             </div>
             <livewire:search-dropdown />
