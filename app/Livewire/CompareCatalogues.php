@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Rooms\Matcher;
 use App\Tmdb\Client;
 use App\Tmdb\Service;
+use App\Tmdb\Title;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
@@ -44,11 +45,20 @@ class CompareCatalogues extends Component
 
         return view('livewire.compare-catalogues', [
             ...$result,
+            'strip' => $result['both']->filter(fn (Title $movie) => $movie->backdropPath !== null)->take(12)->values(),
             'total' => array_sum(array_map(count(...), $result)),
-            'regions' => $regions,
+            'regions' => array_map(self::withArticle(...), $regions),
             'leftServices' => $tmdb->services($this->leftRegion),
             'rightServices' => $tmdb->services($this->rightRegion),
         ]);
+    }
+
+    /** So it reads well in a sentence: "I'm in the Netherlands". */
+    private static function withArticle(string $country): string
+    {
+        $needs = '/^(United|Netherlands|Philippines|Bahamas|Maldives|Seychelles|Dominican|Czech Republic|Holy See|Gambia|Cayman|Faroe|Isle|Turks)/';
+
+        return preg_match($needs, $country) ? "the {$country}" : $country;
     }
 
     /** Keeps the picked service if the country has it, otherwise falls back to Netflix or the biggest one. */

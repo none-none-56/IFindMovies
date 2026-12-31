@@ -1,7 +1,7 @@
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 document.addEventListener('alpine:init', () => {
-    // The top card of the deck. Drag it, use the buttons, or press the arrow keys.
+    // The movie you're voting on. Drag the picture, use the buttons, or press the arrow keys.
     Alpine.data('card', (id) => ({
         x: 0,
         start: null,
@@ -11,8 +11,8 @@ document.addEventListener('alpine:init', () => {
             const moving = this.start !== null;
 
             return {
-                transform: `translateX(${this.x}px) rotate(${this.x / 25}deg)`,
-                transition: moving || calm.matches ? 'none' : 'transform .3s ease-out',
+                transform: `translateX(${this.x}px)`,
+                transition: moving || calm.matches ? 'none' : 'transform .45s ease-in-out',
             };
         },
 
@@ -63,25 +63,45 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    // A row of stills. The one at `at` is in focus.
+    Alpine.data('strip', (movies) => ({
+        movies,
+        at: 0,
+
+        distance(i) {
+            const steps = (i - this.at + movies.length) % movies.length;
+
+            return steps > movies.length / 2 ? steps - movies.length : steps;
+        },
+
+        place(i) {
+            return { '--d': this.distance(i), '--far': Math.abs(this.distance(i)) };
+        },
+
+        focus(i) {
+            this.at = (i + movies.length) % movies.length;
+        },
+    }));
+
     // Flips through the favorites before landing on the one that was picked
-    Alpine.data('reel', (posters, final) => ({
-        poster: final,
+    Alpine.data('reel', (stills, final) => ({
+        still: final,
         spinning: false,
 
         init() {
-            if (calm.matches || posters.length < 2) return;
+            if (calm.matches || stills.length < 2) return;
 
             this.spinning = true;
             let turn = 0;
             const next = () => {
                 if (turn === 14) {
-                    this.poster = final;
+                    this.still = final;
                     this.spinning = false;
 
                     return;
                 }
 
-                this.poster = posters[turn % posters.length];
+                this.still = stills[turn % stills.length];
                 setTimeout(next, 60 + turn ** 2);
                 turn++;
             };

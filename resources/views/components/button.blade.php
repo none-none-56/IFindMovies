@@ -1,10 +1,9 @@
 @props(['quiet' => false])
 
 <button {{ $attributes->class([
-    'cursor-pointer rounded-full font-semibold disabled:opacity-60',
-    'px-7 py-3.5' => ! str_contains($attributes->get('class', ''), 'px-'),
-    'bg-ink text-white hover:bg-ink/85' => ! $quiet,
-    'border-2 border-ink hover:bg-ink hover:text-white' => $quiet,
+    'min-h-12 cursor-pointer disabled:opacity-60',
+    'bg-gold px-8 py-3.5 text-xl font-medium text-black hover:bg-light' => ! $quiet,
+    'text-lg text-gold hover:text-light' => $quiet,
 ]) }}>
     {{ $slot }}
 </button>

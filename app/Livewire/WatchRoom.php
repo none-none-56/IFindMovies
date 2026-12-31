@@ -70,7 +70,7 @@ class WatchRoom extends Component
 
             return;
         } else {
-            session([$this->sessionKey() => $this->room->join($details)->id]);
+            session([$this->sessionKey() => $this->room->members()->create($details)->id]);
         }
 
         $this->rememberRegion($this->region);
@@ -176,15 +176,15 @@ class WatchRoom extends Component
             'matches' => $matches,
             'movies' => $movies,
             'answered' => $answered,
-            'deck' => $movies->reject(fn (Title $movie) => $answered->has($movie->id))->take(3)->values(),
+            'deck' => $movies->reject(fn (Title $movie) => $answered->has($movie->id))->take(2)->values(),
             'fans' => $fans,
             'liked' => $movies->filter(fn (Title $movie) => isset($fans[$movie->id]))
-                ->sortByDesc(fn (Title $movie) => count($fans[$movie->id]))->take(6)->values(),
+                ->sortByDesc(fn (Title $movie) => count($fans[$movie->id]))->take(4)->values(),
             'agreed' => $agreed,
             'pick' => $pick,
             'winner' => $winner = $pick ?? $agreed->first(),
-            'watchOn' => $winner ? $this->watchOn($tmdb, $members, $winner) : [],
-            'reel' => $pick ? $this->favorites($movies, $members)->take(8)->map->poster('w342')->filter()->values() : collect(),
+            'watchOn' => fn (Title $movie) => $this->watchOn($tmdb, $members, $movie),
+            'reel' => $pick ? $this->favorites($movies, $members)->take(8)->map->backdrop('w780')->filter()->values() : collect(),
         ]);
     }
 

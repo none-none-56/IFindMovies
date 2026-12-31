@@ -15,13 +15,13 @@ enum Mood: string
     public function label(): string
     {
         return match ($this) {
-            self::Laugh => 'Make us laugh',
-            self::Scare => 'Scare us',
-            self::Guess => 'Keep us guessing',
-            self::Explode => 'Blow things up',
-            self::Romance => 'Something romantic',
-            self::Family => 'Kids are watching',
-            self::Learn => 'Teach us something',
+            self::Laugh => 'to laugh',
+            self::Scare => 'to be scared',
+            self::Guess => 'to be kept guessing',
+            self::Explode => 'explosions',
+            self::Romance => 'romance',
+            self::Family => 'something for the kids',
+            self::Learn => 'to learn something',
         };
     }
 

@@ -1,230 +1,218 @@
-<div class="mx-auto max-w-7xl px-4 pt-4 sm:px-6" @unless ($choosing) wire:poll.4s @endunless>
-    <section class="flex flex-wrap items-center justify-between gap-x-12 gap-y-8">
-        <div>
-            <h1 class="font-display text-3xl font-bold lg:text-5xl">What can we all watch?</h1>
-            <div class="mt-5 flex max-w-md items-center gap-3" x-data="{ copied: false }">
-                <input type="text" readonly value="{{ route('rooms.show', $room) }}" aria-label="Room link" x-ref="link"
-                    @focus="$el.select()" class="min-w-0 grow rounded-full border-2 border-line bg-white px-4 py-2">
-                {{-- The clipboard only works over HTTPS, so fall back to selecting the link --}}
-                <x-button type="button" quiet class="shrink-0 px-5 py-2" @click="
-                    $refs.link.select();
-                    navigator.clipboard?.writeText($refs.link.value).then(() => { copied = true; setTimeout(() => copied = false, 2000) });
-                "><span x-text="copied ? 'Copied' : 'Copy link'">Copy link</span></x-button>
-            </div>
-            <p class="mt-2 text-sm text-soft">Send this to your friends. The room closes on {{ $room->expires_at->format('M d') }}.</p>
-        </div>
+<div @unless ($choosing) wire:poll.4s @endunless>
+    <h1 class="sr-only">What can we all watch?</h1>
 
-        @if ($members->isNotEmpty())
-            <ul class="isolate flex flex-wrap pl-4" aria-label="In this room">
-                @foreach ($members as $other)
-                    <li wire:key="member-{{ $other->id }}" title="{{ $serviceNames[$other->id] }}"
-                        class="circle gel-{{ $other->color }} -ml-4 flex size-28 flex-col items-center justify-center px-3 text-center leading-tight sm:size-32">
-                        <span class="w-full truncate font-semibold">{{ $other->name }}</span>
-                        <span class="line-clamp-2 text-xs">{{ $regions[$other->region] ?? $other->region }}</span>
-                        @if ($other->is($member) && ! $choosing)
-                            <button type="button" wire:click="edit" class="mt-1 cursor-pointer text-xs font-semibold underline">Change</button>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
+    <div class="flex flex-wrap items-center justify-between gap-x-12 px-4 pb-3 text-lg sm:px-14">
+        @if ($matches !== null)
+            <p class="py-2.5">
+                Tonight we want
+                <select class="blank text-gold" aria-label="Mood" wire:key="mood-{{ $room->mood?->value }}" @change="$wire.setMood($event.target.value || null)">
+                    @foreach ([null, ...App\Rooms\Mood::cases()] as $mood)
+                        <option value="{{ $mood?->value }}" @selected($room->mood === $mood)>{{ $mood?->label() ?? 'anything' }}</option>
+                    @endforeach
+                </select>
+                and have
+                <select class="blank text-gold" aria-label="Time you have" wire:key="time-{{ $room->max_minutes }}" @change="$wire.setMinutes(Number($event.target.value) || null)">
+                    @foreach ([null, ...App\Livewire\WatchRoom::MINUTES] as $minutes)
+                        <option value="{{ $minutes }}" @selected($room->max_minutes === $minutes)>{{ $minutes ? "up to {$minutes} minutes" : 'all night' }}</option>
+                    @endforeach
+                </select>.
+            </p>
+        @else
+            <p class="py-2.5 text-dim">This room closes on {{ $room->expires_at->format('M d') }}.</p>
         @endif
-    </section>
+
+        <div class="flex min-w-0 items-center gap-4" x-data="{ copied: false }">
+            <input type="text" readonly value="{{ route('rooms.show', $room) }}" aria-label="Room link" x-ref="link"
+                @focus="$el.select()" class="w-56 min-w-0 truncate bg-transparent text-dim">
+            {{-- The clipboard only works over HTTPS, so fall back to selecting the link --}}
+            <x-button type="button" quiet class="shrink-0" @click="
+                $refs.link.select();
+                navigator.clipboard?.writeText($refs.link.value).then(() => { copied = true; setTimeout(() => copied = false, 2000) });
+            "><span x-text="copied ? 'Copied' : 'Copy room link'">Copy room link</span></x-button>
+        </div>
+    </div>
 
     @if ($choosing)
-        <form wire:submit="save" class="mt-12 space-y-8 rounded-lg bg-white p-6 sm:p-10">
-            <h2 class="font-display text-2xl font-semibold">{{ $member ? 'Change your details' : 'Join the room' }}</h2>
+        <form wire:submit="save" class="mx-auto max-w-4xl space-y-10 px-4 pt-10">
+            <div class="text-center">
+                <x-headline as="h2" :text="$member ? 'Change your details' : 'Join the room'" />
+                @if (! $member && $members->isNotEmpty())
+                    <p class="subtitle mt-6 text-xl">{{ $members->pluck('name')->join(', ', ' and ') }} {{ $members->count() === 1 ? 'is' : 'are' }} already here.</p>
+                @endif
+            </div>
 
-            <div class="flex flex-wrap gap-6">
-                <div class="w-64">
-                    <label for="name" class="font-medium">Your name</label>
+            <div class="grid gap-8 sm:grid-cols-2">
+                <div>
+                    <label for="name" class="text-dim">Your name</label>
                     <input id="name" type="text" wire:model="name" maxlength="30" autocomplete="given-name"
-                        class="mt-2 w-full rounded-full border-2 border-ink bg-white px-4 py-2">
-                    @error('name') <p class="mt-2 text-sm font-medium text-red-700">{{ $message }}</p> @enderror
+                        class="mt-1 block w-full border-b border-dim bg-transparent py-2.5 text-lg text-light">
+                    @error('name') <p class="mt-2 text-[#ff9d8a]">{{ $message }}</p> @enderror
                 </div>
-                <div class="w-64">
-                    <label for="region" class="font-medium">Country you're watching from</label>
-                    <x-region-select :regions="$regions" id="region" wire:model.live="region" class="mt-2" />
-                    @error('region') <p class="mt-2 text-sm font-medium text-red-700">{{ $message }}</p> @enderror
+                <div>
+                    <label for="region" class="text-dim">Country you're watching from</label>
+                    <x-region-select :regions="$regions" id="region" wire:model.live="region" class="mt-1 block max-w-none!" />
+                    @error('region') <p class="mt-2 text-[#ff9d8a]">{{ $message }}</p> @enderror
                 </div>
             </div>
 
             <fieldset x-data="{ filter: '' }" wire:key="services-{{ $region }}">
-                <legend class="font-medium">Services you can use</legend>
+                <legend class="text-dim">Services you can use</legend>
                 <input type="search" x-model="filter" placeholder="Find a service" aria-label="Find a service"
-                    class="mt-2 w-64 rounded-full border-2 border-line bg-white px-4 py-2 placeholder:text-soft">
-                <div class="mt-4 flex max-h-80 flex-wrap gap-2 overflow-y-auto p-1">
+                    class="mt-1 w-full border-b border-line bg-transparent py-2.5 text-lg text-light placeholder:text-dim sm:w-72">
+                <div class="mt-4 grid max-h-96 overflow-y-auto p-1 sm:grid-cols-2 lg:grid-cols-3">
                     @forelse ($available as $service)
                         <label wire:key="service-{{ $service->id }}" x-show="@js(mb_strtolower($service->name)).includes(filter.toLowerCase())"
-                            class="flex cursor-pointer items-center gap-2 rounded-full border-2 border-line py-1.5 pr-4 pl-1.5 font-medium has-checked:border-ink has-checked:bg-sun has-focus-visible:outline-3 has-focus-visible:outline-ink">
+                            class="flex min-h-14 cursor-pointer items-center gap-3 px-3 text-lg hover:text-light has-checked:bg-gold has-checked:text-black has-focus-visible:outline-2 has-focus-visible:outline-light">
                             <input type="checkbox" wire:model="services" value="{{ $service->id }}" class="sr-only">
-                            @if ($service->logo)
-                                <img src="{{ $service->logo }}" alt="" class="size-8 rounded-full">
-                            @else
-                                <span class="size-8 rounded-full bg-line"></span>
-                            @endif
+                            <x-service-logo :service="$service" />
                             {{ $service->name }}
                         </label>
                     @empty
                         <p>We don't have streaming data for this country.</p>
                     @endforelse
                 </div>
-                @error('services') <p class="mt-2 text-sm font-medium text-red-700">{{ $message }}</p> @enderror
-                @error('services.*') <p class="mt-2 text-sm font-medium text-red-700">{{ $message }}</p> @enderror
+                @error('services') <p class="mt-2 text-[#ff9d8a]">{{ $message }}</p> @enderror
+                @error('services.*') <p class="mt-2 text-[#ff9d8a]">{{ $message }}</p> @enderror
             </fieldset>
 
-            <div class="flex flex-wrap items-center gap-6">
+            <div class="flex flex-wrap items-center gap-8">
                 <x-button type="submit" wire:loading.attr="disabled" wire:target="save">{{ $member ? 'Save' : 'Join' }}</x-button>
                 @if ($member)
-                    <button type="button" wire:click="cancel" class="cursor-pointer font-semibold underline">Cancel</button>
+                    <x-button type="button" quiet wire:click="cancel">Cancel</x-button>
                     <button type="button" wire:click="leave" wire:confirm="Leave this room? Your votes will be removed."
-                        class="ml-auto cursor-pointer font-semibold text-red-700 underline">Leave the room</button>
+                        class="ml-auto min-h-12 cursor-pointer text-lg text-[#ff9d8a] hover:text-light">Leave the room</button>
                 @endif
             </div>
         </form>
     @elseif ($matches === null)
-        <div class="mt-16 max-w-xl">
-            <h2 class="font-display text-2xl font-semibold">You're the first one here</h2>
-            <p class="mt-3 text-lg text-soft">Send the link to a friend. Movies show up as soon as they join.</p>
-        </div>
+        <x-film class="flex min-h-[min(46rem,78vh)] flex-col items-center justify-end gap-6 px-4 pt-56 pb-14 text-center">
+            <x-headline as="h2" text="Waiting for a friend" />
+            <p class="subtitle text-xl">You're the first one here. Send the link, and movies show up as soon as someone joins.</p>
+            <x-button type="button" quiet wire:click="edit">Change your details</x-button>
+        </x-film>
     @else
-        <div class="mt-12 flex flex-wrap gap-x-10 gap-y-5">
-            <fieldset>
-                <legend class="font-medium">Mood tonight</legend>
-                <div class="mt-2 flex flex-wrap gap-2">
-                    @foreach ([null, ...App\Rooms\Mood::cases()] as $mood)
-                        <x-chip :on="$room->mood === $mood" wire:click="setMood({{ Js::from($mood?->value) }})">{{ $mood?->label() ?? 'Anything' }}</x-chip>
-                    @endforeach
-                </div>
-            </fieldset>
-            <fieldset>
-                <legend class="font-medium">Time you have</legend>
-                <div class="mt-2 flex flex-wrap gap-2">
-                    @foreach ([null, ...App\Livewire\WatchRoom::MINUTES] as $minutes)
-                        <x-chip :on="$room->max_minutes === $minutes" wire:click="setMinutes({{ Js::from($minutes) }})">{{ $minutes ? "Up to {$minutes} min" : 'All night' }}</x-chip>
-                    @endforeach
-                </div>
-            </fieldset>
-        </div>
-
         @if ($winner)
-            <section wire:key="winner-{{ $winner->id }}-{{ $pick ? $room->pick_round : 'agreed' }}" aria-live="polite"
-                x-data="reel({{ Js::from($pick ? $reel : []) }}, {{ Js::from($winner->poster()) }})"
-                class="mt-14 grid items-center gap-x-12 gap-y-6 overflow-x-clip md:grid-cols-[24rem_1fr]">
-                <div class="meet relative isolate mx-auto flex aspect-square w-full max-w-96 items-center justify-center" style="--count: {{ $members->count() }}">
-                    @foreach ($members as $other)
-                        <div class="circle gel-{{ $other->color }}" style="--i: {{ $loop->index }}" aria-hidden="true"></div>
-                    @endforeach
-                    <div class="relative w-2/5">
-                        @if ($winner->posterPath)
-                            <img src="{{ $winner->poster() }}" :src="poster" alt="" class="aspect-2/3 w-full rounded-lg object-cover">
-                        @else
-                            <x-poster :src="null" :alt="$winner->title" />
-                        @endif
-                    </div>
-                </div>
-                <div :class="spinning && 'invisible'">
-                    <p class="text-lg text-soft">{{ $pick ? 'Settled. Tonight you\'re watching' : 'You all want to watch' }}</p>
-                    <h2 class="mt-2 font-display text-4xl leading-tight font-bold text-balance lg:text-6xl">
-                        <a href="{{ $winner->url() }}" class="hover:underline">{{ $winner->title }}</a>
-                    </h2>
-                    <ul class="mt-6 space-y-2">
+            <section wire:key="winner-{{ $winner->id }}-{{ $pick ? $room->pick_round : 'agreed' }}" aria-live="polite" class="mb-20"
+                x-data="reel({{ Js::from($pick ? $reel : []) }}, {{ Js::from($winner->backdrop()) }})">
+                <x-film :src="$winner->backdrop()" class="pull-focus flex min-h-[min(46rem,82vh)] flex-col items-center justify-end gap-5 px-4 pt-56 pb-12 text-center">
+                    <template x-if="spinning"><img :src="still" alt="" class="z-10!"></template>
+                    <p class="subtitle text-xl sm:text-2xl">{{ $pick ? "Settled. Tonight you're watching" : 'You all want to watch' }}</p>
+                    <a href="{{ $winner->url() }}"><x-headline as="h2" :text="$winner->title" /></a>
+                    <x-credits class="mt-3">
                         @foreach ($members as $other)
-                            <li class="flex items-center gap-3"><x-member-dot :member="$other" /> {{ $other->name }} on {{ $watchOn[$other->id] ?: 'one of their services' }}</li>
+                            <dt>{{ $other->name }}</dt>
+                            <dd>on {{ $watchOn($winner)[$other->id] ?: 'one of their services' }}</dd>
                         @endforeach
-                    </ul>
+                    </x-credits>
                     @if ($pick)
-                        <p class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-                            <x-button type="button" quiet class="px-5 py-2.5" wire:click="settle">Pick another</x-button>
-                            <button type="button" wire:click="clearPick" class="cursor-pointer font-semibold underline">Keep voting</button>
-                        </p>
+                        <div class="flex flex-wrap justify-center gap-x-10">
+                            <x-button type="button" quiet wire:click="settle">Pick another</x-button>
+                            <x-button type="button" quiet wire:click="clearPick">Keep voting</x-button>
+                        </div>
                     @elseif ($agreed->count() > 1)
-                        <p class="mt-6 text-soft">You also agree on {{ $agreed->slice(1, 3)->pluck('title')->join(', ', ' and ') }}.</p>
+                        <p class="text-lg text-dim">You also agree on {{ $agreed->slice(1, 3)->pluck('title')->join(', ', ' and ') }}.</p>
                     @endif
-                </div>
+                </x-film>
             </section>
         @endif
 
-        <div class="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-[1fr_22rem]">
-            <section>
-                <h2 class="font-display text-2xl font-semibold">Would you watch this?</h2>
-
-                @if ($movies->isEmpty())
-                    <p class="mt-4 text-lg">{{ $matches['more'] ? 'Nothing in common so far. Look for more, or change the mood.' : 'Nothing in common. Try another mood, or add more services.' }}</p>
-                @elseif ($deck->isEmpty())
-                    <p class="mt-4 text-lg">You've answered them all. {{ $matches['more'] ? 'Look for more, or settle it.' : 'Time to settle it.' }}</p>
-                @else
-                    <div class="relative mt-6 max-w-3xl touch-pan-y">
-                        @foreach ($deck->reverse() as $movie)
-                            @php($top = $loop->last)
-                            <article wire:key="card-{{ $movie->id }}-{{ $top ? 'top' : 'next' }}"
-                                @if ($top)
-                                    x-data="card({{ $movie->id }})" x-bind:style="style" wire:ignore.self
-                                    @pointerdown="grab" @pointermove="drag" @pointerup="drop" @pointercancel="drop"
-                                    @keydown.window.left="key($event, false)" @keydown.window.right="key($event, true)"
+        @if ($deck->isNotEmpty())
+            @php($movie = $deck->first())
+            @php($next = $deck->get(1))
+            @php($wanted = collect($fans[$movie->id] ?? [])->pluck('name'))
+            <section wire:key="card-{{ $movie->id }}" x-data="card({{ $movie->id }})" aria-label="Would you watch this?"
+                @keydown.window.left="key($event, false)" @keydown.window.right="key($event, true)">
+                <div class="relative touch-pan-y overflow-hidden select-none">
+                    <x-film :src="$next?->backdrop()" class="absolute! inset-0 brightness-50" aria-hidden="true" />
+                    <div wire:ignore.self x-bind:style="style" class="cursor-grab active:cursor-grabbing"
+                        @pointerdown="grab" @pointermove="drag" @pointerup="drop" @pointercancel="drop">
+                        <x-film :src="$movie->backdrop()" class="flex min-h-[min(44rem,74vh)] flex-col items-center justify-end gap-6 px-4 pt-56 pb-8 text-center">
+                            <x-headline as="h2" :text="$movie->title" />
+                            <p class="subtitle text-xl sm:text-2xl">
+                                @if ($wanted->isNotEmpty())
+                                    {{ $wanted->join(', ', ' and ') }} {{ $wanted->count() === 1 ? 'wants' : 'want' }} to watch this. Do you?
                                 @else
-                                    aria-hidden="true" inert style="transform: rotate({{ $loop->remaining * 1.5 }}deg)"
+                                    Would you watch this tonight?
                                 @endif
-                                @class(['grid gap-6 rounded-lg border-2 border-ink bg-white p-5 select-none sm:grid-cols-[15rem_1fr]',
-                                    'relative cursor-grab active:cursor-grabbing' => $top, 'absolute inset-0 overflow-hidden' => ! $top])>
-                                <div class="mx-auto w-40 sm:w-full"><x-poster :src="$movie->poster()" :alt="$movie->title" draggable="false" /></div>
-                                @if ($top)
-                                    <div class="flex flex-col">
-                                        <h3 class="font-display text-2xl leading-tight font-semibold text-balance">{{ $movie->title }}</h3>
-                                        <p class="mt-2 flex flex-wrap gap-x-4 text-soft">
-                                            <x-score :score="$movie->score" /> <span>{{ $movie->releaseDate?->year }}</span> <span>{{ implode(', ', $movie->genres) }}</span>
-                                        </p>
-                                        <p class="mt-4 line-clamp-6 text-pretty">{{ $movie->overview }}</p>
-                                        <p class="mt-3 mb-6"><a href="{{ $movie->url() }}" target="_blank" class="font-semibold underline" draggable="false">Trailer and cast</a></p>
-                                        <div class="mt-auto flex flex-wrap gap-3" @pointerdown.stop>
-                                            <x-button type="button" quiet class="grow px-5 py-3" @click="answer(false)">Not tonight</x-button>
-                                            <x-button type="button" class="grow border-2 border-ink px-5 py-3" @click="answer(true)">I'd watch it</x-button>
-                                        </div>
-                                    </div>
-                                @endif
-                            </article>
-                        @endforeach
+                            </p>
+                        </x-film>
                     </div>
-                    <p class="mt-6 text-sm text-soft">Swipe the card, or use the left and right arrow keys.</p>
-                @endif
-            </section>
+                </div>
 
-            <section>
-                <h2 class="font-display text-2xl font-semibold">Getting votes</h2>
-                @if ($liked->isEmpty())
-                    <p class="mt-4 text-soft">Movies people like show up here.</p>
-                @endif
-                <ol class="mt-4 divide-y divide-line">
-                    @foreach ($liked as $movie)
-                        <li wire:key="liked-{{ $movie->id }}" class="flex items-center gap-4 py-3">
-                            <div class="w-11 shrink-0"><x-poster :src="$movie->poster('w92')" alt="" class="rounded-sm p-0" /></div>
-                            <a href="{{ $movie->url() }}" target="_blank" class="min-w-0 grow font-semibold hover:underline">{{ $movie->title }}</a>
-                            <span class="flex shrink-0 -space-x-1.5">
-                                @foreach ($fans[$movie->id] as $fan) <x-member-dot :member="$fan" /> @endforeach
-                            </span>
-                        </li>
-                    @endforeach
-                </ol>
-                @if ($movies->isNotEmpty() && ! $pick)
-                    <div class="mt-6">
-                        <x-button type="button" wire:click="settle" wire:loading.attr="disabled" wire:target="settle">Settle it for us</x-button>
-                        <p class="mt-3 text-sm text-soft">Picks one of the best liked movies at random. Anything someone turned down is out.</p>
+                <div class="grid items-start gap-x-14 gap-y-8 px-4 pt-6 sm:px-14 lg:grid-cols-3">
+                    <div class="order-2 text-lg leading-relaxed lg:order-none">
+                        <p class="line-clamp-5 text-pretty">{{ $movie->overview }}</p>
+                        <p class="mt-2 text-dim">
+                            {{ $movie->releaseDate?->year }} {{ implode(', ', $movie->genres) }}
+                            <a href="{{ $movie->url() }}" target="_blank" class="ml-3 text-gold hover:text-light">Trailer and cast</a>
+                        </p>
                     </div>
-                @endif
+                    <div class="flex flex-col gap-1">
+                        <x-button type="button" @click="answer(true)">I'd watch it</x-button>
+                        <button type="button" @click="answer(false)" class="min-h-13 cursor-pointer text-xl hover:text-gold">Not tonight</button>
+                        <p class="hidden text-center text-dim lg:block">Or use the left and right arrow keys</p>
+                    </div>
+                    <div class="order-3 lg:order-none">
+                        <x-credits>
+                            @foreach ($members as $other)
+                                <dt>{{ $other->name }}, {{ $regions[$other->region] ?? $other->region }}</dt>
+                                <dd>on {{ $watchOn($movie)[$other->id] ?: $serviceNames[$other->id] }}</dd>
+                            @endforeach
+                        </x-credits>
+                        <p class="text-center"><x-button type="button" quiet wire:click="edit">Change your details</x-button></p>
+                    </div>
+                </div>
             </section>
-        </div>
+        @else
+            <div class="px-4 py-16 text-center">
+                <x-headline as="h2" :text="$movies->isEmpty() ? 'Nothing in common' : 'That\'s all of them'" />
+                <p class="subtitle mt-6 text-xl">
+                    @if ($movies->isEmpty())
+                        Try another mood, or add more services.
+                    @else
+                        Settle it, or change the mood to see others.
+                    @endif
+                </p>
+                <p class="mt-4"><x-button type="button" quiet wire:click="edit">Change your details</x-button></p>
+            </div>
+        @endif
 
         @if ($movies->isNotEmpty())
-            <section class="mt-20">
-                <h2 class="font-display text-2xl font-semibold">Everything you can all stream</h2>
+            <section class="mt-14">
+                <div class="flex flex-wrap items-center justify-between gap-x-8 px-4 sm:px-14">
+                    <h2 class="text-2xl text-light">Favorites so far</h2>
+                    @unless ($pick)
+                        <x-button type="button" quiet wire:click="settle" wire:loading.attr="disabled" wire:target="settle">Settle it for us</x-button>
+                    @endunless
+                </div>
+                @if ($liked->isEmpty())
+                    <p class="px-4 text-lg text-dim sm:px-14">Movies people like show up here. If you can't decide, we'll pick one at random and skip anything someone turned down.</p>
+                @else
+                    <ul class="mt-3 grid gap-5 px-4 sm:grid-cols-2 sm:px-14 lg:grid-cols-4">
+                        @foreach ($liked as $movie)
+                            <li wire:key="liked-{{ $movie->id }}">
+                                <a href="{{ $movie->url() }}" target="_blank" class="group relative flex h-48 flex-col items-center justify-end overflow-hidden p-4 text-center">
+                                    <img src="{{ $movie->backdrop('w780') ?? '/img/home.webp' }}" alt=""
+                                        class="absolute inset-0 size-full scale-110 object-cover blur-[4px] brightness-60 sepia-50 transition-[filter] duration-500 group-hover:blur-none group-focus-visible:blur-none">
+                                    <span class="relative text-xl text-light text-shadow-[0_1px_4px_#000]">{{ $movie->title }}</span>
+                                    <span class="relative text-shadow-[0_1px_4px_#000]">{{ collect($fans[$movie->id])->pluck('name')->join(', ', ' and ') }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+
+            <section class="mt-20 px-4 sm:px-14">
+                <h2 class="text-2xl text-light">Everything you can all stream</h2>
                 <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                     @foreach ($movies as $movie)
                         @php($wants = $answered->get($movie->id) === true)
-                        <div wire:key="movie-{{ $movie->id }}" class="flex flex-col">
+                        <div wire:key="movie-{{ $movie->id }}">
                             <x-title-card :title="$movie" />
-                            <div class="mt-3">
-                                <x-chip :on="$wants" aria-label="I'd watch {{ $movie->title }}"
-                                    wire:click="{{ $wants ? 'unrate('.$movie->id.')' : 'rate('.$movie->id.', true)' }}">I'd watch it</x-chip>
-                            </div>
+                            <button type="button" aria-pressed="{{ $wants ? 'true' : 'false' }}" aria-label="I'd watch {{ $movie->title }}"
+                                wire:click="{{ $wants ? 'unrate('.$movie->id.')' : 'rate('.$movie->id.', true)' }}"
+                                class="mt-1 min-h-11 cursor-pointer text-gold hover:text-light aria-pressed:bg-gold aria-pressed:px-3 aria-pressed:text-black">I'd watch it</button>
                         </div>
                     @endforeach
                 </div>
@@ -232,7 +220,7 @@
         @endif
 
         @if ($matches['more'])
-            <div class="mt-12"><x-button type="button" quiet wire:click="showMore" wire:loading.attr="disabled" wire:target="showMore">Look for more</x-button></div>
+            <p class="mt-10 px-4 sm:px-14"><x-button type="button" quiet wire:click="showMore" wire:loading.attr="disabled" wire:target="showMore">Look for more movies</x-button></p>
         @endif
     @endif
 </div>

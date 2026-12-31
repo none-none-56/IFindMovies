@@ -6,8 +6,7 @@
         "dev": "vite"
     },
     "devDependencies": {
-        "@fontsource-variable/onest": "^6.0.2",
-        "@fontsource-variable/unbounded": "^6.0.2",
+        "@fontsource-variable/jost": "^6.0.1",
         "@tailwindcss/vite": "^4.0.0",
         "laravel-vite-plugin": "^3.1",
         "tailwindcss": "^4.0.0",

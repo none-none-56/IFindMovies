@@ -44,14 +44,6 @@ class Room extends Model
         return $this->hasMany(Member::class);
     }
 
-    /** @param  array{name: string, region: string, services: list<int>}  $details */
-    public function join(array $details): Member
-    {
-        $free = array_diff(range(0, self::MAX_MEMBERS - 1), $this->members()->pluck('color')->all());
-
-        return $this->members()->create([...$details, 'color' => $free ? min($free) : 0]);
-    }
-
     /** @return array<string, string> */
     public function filters(): array
     {

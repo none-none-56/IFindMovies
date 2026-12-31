@@ -67,9 +67,9 @@ readonly class Title
         return route($this->type === 'tv' ? 'tv.show' : 'movies.show', $this->id);
     }
 
-    public function backdrop(): ?string
+    public function backdrop(string $size = 'w1280'): ?string
     {
-        return Image::url($this->backdropPath, 'w1280');
+        return Image::url($this->backdropPath, $size);
     }
 
     public function poster(string $size = 'w500'): ?string

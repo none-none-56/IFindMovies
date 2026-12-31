@@ -123,7 +123,7 @@ class RoomsTest extends TestCase
         $room->call('rate', 1, false)
             ->assertDontSee('You all want to watch')
             ->call('rate', 1, true)
-            ->assertSeeInOrder(['You all want to watch', 'On Netflix Everywhere', 'Friend on Netflix', 'Me on Netflix'])
+            ->assertSeeInOrder(['You all want to watch', 'On Netflix Everywhere', 'Friend', 'on Netflix', 'Me', 'on Netflix'])
             ->call('unrate', 1)
             ->assertDontSee('You all want to watch');
     }
@@ -184,16 +184,6 @@ class RoomsTest extends TestCase
         $this->joinedRoom()->call('setMood', 'nonsense')->call('setMinutes', 7)->assertOk();
 
         $this->assertSame([], Room::sole()->filters());
-    }
-
-    public function test_everyone_gets_their_own_color(): void
-    {
-        $room = Room::open();
-        $details = ['name' => 'A', 'region' => 'US', 'services' => [self::NETFLIX]];
-        [$first, $second] = [$room->join($details), $room->join($details)];
-        $first->delete();
-
-        $this->assertSame([0, 1, 0], [$first->color, $second->color, $room->join($details)->color]);
     }
 
     public function test_details_are_validated(): void

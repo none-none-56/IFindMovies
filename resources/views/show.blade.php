@@ -3,33 +3,24 @@
 @section('title', $title->title)
 
 @section('content')
-    <div class="mx-auto max-w-7xl space-y-20 px-4 sm:px-6">
-        <section class="grid items-center gap-10 pt-6 lg:grid-cols-[1fr_1fr]">
-            <div class="order-2 lg:order-none">
-                <h1 class="font-display text-4xl leading-tight font-bold text-balance lg:text-6xl">{{ $title->title }}</h1>
-                <p class="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-soft">
-                    <x-score :score="$title->score" />
-                    @if ($title->releaseDate)
-                        <span>{{ $title->releaseDate->format('M d, Y') }}</span>
-                    @endif
-                    @if ($title->length)
-                        <span>{{ $title->length }}</span>
-                    @endif
-                    <span>{{ implode(', ', $title->genres) }}</span>
-                </p>
-                <p class="mt-6 max-w-prose text-lg text-pretty">{{ $title->overview }}</p>
+    <x-film :src="$title->backdrop" class="flex min-h-[min(46rem,82vh)] flex-col items-center justify-end gap-6 px-4 pt-56 pb-10 text-center">
+        <x-headline :text="$title->title" />
+        <p class="subtitle flex flex-wrap justify-center gap-x-6 text-xl">
+            <x-score :score="$title->score" />
+            @if ($title->releaseDate)
+                <span>{{ $title->releaseDate->format('M d, Y') }}</span>
+            @endif
+            @if ($title->length)
+                <span>{{ $title->length }}</span>
+            @endif
+            <span>{{ implode(', ', $title->genres) }}</span>
+        </p>
+    </x-film>
 
-                @if ($title->crew)
-                    <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-                        @foreach ($title->crew as $person)
-                            <div>
-                                <dt class="font-semibold">{{ $person['name'] }}</dt>
-                                <dd class="text-sm text-soft">{{ $person['job'] }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                @endif
-
+    <div class="space-y-24 px-4 pt-10 sm:px-14">
+        <section class="grid items-start gap-12 lg:grid-cols-[2fr_1fr]">
+            <div>
+                <p class="max-w-prose text-xl leading-relaxed text-pretty">{{ $title->overview ?: 'No description yet.' }}</p>
                 @if ($title->trailer)
                     <div x-data="{ src: null }" class="mt-8">
                         <x-button type="button" @click="src = {{ Js::from($title->trailer) }}; $refs.trailer.showModal()">Play trailer</x-button>
@@ -44,23 +35,22 @@
                 @endif
             </div>
 
-            <div class="relative isolate mx-auto w-full max-w-md lg:max-w-none">
-                @if ($title->backdrop)
-                    <img src="{{ $title->backdrop }}" alt="" class="ml-auto aspect-square w-11/12 rounded-full object-cover lg:-mr-24 lg:w-full lg:max-w-none">
-                @else
-                    <div class="circle gel-1 ml-auto w-11/12" style="aspect-ratio: 1" aria-hidden="true"></div>
-                @endif
-                <div class="circle gel-0 absolute -bottom-4 -left-4 w-1/2" style="aspect-ratio: 1" aria-hidden="true"></div>
-                <x-poster :src="$title->poster" :alt="$title->title" class="absolute bottom-4 left-6 max-w-[36%]" />
-            </div>
+            @if ($title->crew)
+                <x-credits>
+                    @foreach ($title->crew as $person)
+                        <dt>{{ $person['job'] }}</dt>
+                        <dd>{{ $person['name'] }}</dd>
+                    @endforeach
+                </x-credits>
+            @endif
         </section>
 
         <livewire:where-to-watch :type="$title->type" :id="$title->id" />
 
         @if ($title->cast)
             <section>
-                <h2 class="font-display text-2xl font-semibold">Cast</h2>
-                <div class="mt-6 grid grid-cols-2 gap-x-8 gap-y-9 sm:grid-cols-3 lg:grid-cols-5">
+                <h2 class="text-2xl text-light">Cast</h2>
+                <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-5">
                     @foreach ($title->cast as $person)
                         <x-person-card :id="$person['id']" :name="$person['name']" :photo="$person['photo']" :detail="$person['character']" />
                     @endforeach
@@ -69,13 +59,13 @@
         @endif
 
         @if ($title->images)
-            <section x-data="{ image: null }">
-                <h2 class="font-display text-2xl font-semibold">Images</h2>
-                <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <section x-data="{ image: null }" class="-mx-4 sm:-mx-14">
+                <h2 class="px-4 text-2xl text-light sm:px-14">Images</h2>
+                <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($title->images as $image)
                         <button type="button" class="cursor-pointer" @click="image = @js($image['full']); $refs.viewer.showModal()">
                             <img src="{{ $image['thumb'] }}" alt="Open image {{ $loop->iteration }} from {{ $title->title }}"
-                                loading="lazy" class="aspect-video w-full rounded-lg bg-line object-cover">
+                                loading="lazy" class="warm aspect-video w-full bg-night object-cover">
                         </button>
                     @endforeach
                 </div>

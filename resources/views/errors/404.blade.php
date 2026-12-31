@@ -3,9 +3,9 @@
 @section('title', "Page not found")
 
 @section('content')
-    <div class="mx-auto max-w-2xl px-4 py-24 text-center">
-        <h1 class="font-display text-4xl font-bold">Page not found</h1>
-        <p class="mt-4 text-lg text-soft">We couldn't find that page or movie.</p>
-        <a href="{{ route('home') }}" class="mt-8 inline-block font-semibold underline">Back to the start</a>
-    </div>
+    <x-film class="flex min-h-[min(46rem,82vh)] flex-col items-center justify-end gap-6 px-4 pt-56 pb-12 text-center">
+        <x-headline text="Page not found" />
+        <p class="subtitle text-xl">We couldn't find that page or movie.</p>
+        <a href="{{ route('home') }}" class="py-2 text-lg hover:text-gold">Back to the start</a>
+    </x-film>
 @endsection

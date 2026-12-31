@@ -15,10 +15,6 @@ return new class extends Migration
             $table->unsignedInteger('pick_round')->default(0);
         });
 
-        Schema::table('members', function (Blueprint $table) {
-            $table->unsignedTinyInteger('color')->default(0);
-        });
-
         Schema::table('votes', function (Blueprint $table) {
             $table->boolean('wants')->default(true);
         });
@@ -27,7 +23,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('rooms', fn (Blueprint $table) => $table->dropColumn(['mood', 'max_minutes', 'pick', 'pick_round']));
-        Schema::table('members', fn (Blueprint $table) => $table->dropColumn('color'));
         Schema::table('votes', fn (Blueprint $table) => $table->dropColumn('wants'));
     }
 };

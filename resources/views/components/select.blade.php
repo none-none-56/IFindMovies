@@ -1,3 +1,3 @@
-<select {{ $attributes->class('w-full max-w-64 cursor-pointer truncate rounded-full border-2 border-ink bg-white py-2 pr-8 pl-4 font-medium') }}>
+<select {{ $attributes->class('w-full max-w-72 cursor-pointer truncate border-b border-dim bg-transparent py-2.5 text-lg text-light') }}>
     {{ $slot }}
 </select>
