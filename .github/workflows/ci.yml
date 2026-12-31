@@ -57,6 +57,6 @@ jobs:
       - name: Check that it starts
         run: |
           docker run -d --name app -p 8080:8080 -e APP_KEY="base64:$(openssl rand -base64 32)" ifindmovies
-          curl --retry 10 --retry-delay 2 --retry-all-errors -fsS http://localhost:8080/rooms > /dev/null
+          curl --retry 10 --retry-delay 2 --retry-all-errors -fsS http://localhost:8080/up > /dev/null
       - if: failure()
         run: docker logs app

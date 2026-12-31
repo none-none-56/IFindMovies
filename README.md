@@ -2,7 +2,12 @@
 
 [![CI](https://github.com/none-none-56/IFindMovies/actions/workflows/ci.yml/badge.svg)](https://github.com/none-none-56/IFindMovies/actions/workflows/ci.yml)
 
-**What can we all watch?** Every country gets different movies, even on the same streaming service. Open a room and send the link to your friends. Everyone picks their country and services, and you only see the movies all of you can stream. Then you vote.
+**What can we all watch?** The same streaming service has different movies in every country. IFindMovies finds the ones you share.
+
+- **Compare two countries** on the home page and see what overlaps.
+- **Open a room** and send the link to your friends. Everyone picks their country and services, and you only see movies all of you can stream.
+- **Choose together.** Set a mood and how much time you have, then swipe. When everyone likes the same movie, the room tells you.
+- **Can't decide?** Settle it picks one of the best liked movies for you, and skips anything someone turned down.
 
 There are no accounts, and rooms are deleted after a week.
 
