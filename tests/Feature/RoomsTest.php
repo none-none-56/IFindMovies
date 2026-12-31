@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Livewire\WatchRoom;
+use App\Models\Member;
 use App\Models\Room;
 use App\Tmdb\Client;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -50,8 +52,6 @@ class RoomsTest extends TestCase
 
     public function test_anyone_can_open_a_room(): void
     {
-        $this->get('/rooms')->assertOk()->assertSee('Open a room');
-
         $response = $this->post('/rooms');
         $room = Room::sole();
 
@@ -99,33 +99,101 @@ class RoomsTest extends TestCase
         $this->assertSame([1], array_keys(app(Client::class)->streamingServices([1, 50])));
     }
 
-    public function test_voting(): void
+    /** Me in the US and a friend in Sweden, both on every service, so movies 1 and 3 match. */
+    private function joinedRoom(): Testable
     {
         $room = Room::open();
         $this->addFriend($room);
-        $room->members()->sole()->votes()->create(['movie_id' => 1]);
 
-        Livewire::test(WatchRoom::class, ['room' => $room])
-            ->set(['name' => 'Me', 'region' => 'US', 'services' => [self::NETFLIX]])
-            ->call('save')
-            ->assertSee(['Top picks', 'Vote (1)'])
-            ->call('vote', 1)
-            ->assertSee(['Everyone wants this', 'Voted (2)'])
-            ->call('vote', 1)
-            ->assertDontSee('Everyone wants this')
-            ->call('vote', 2);
-
-        $this->assertDatabaseCount('votes', 1);
+        return Livewire::test(WatchRoom::class, ['room' => $room])
+            ->set(['name' => 'Me', 'region' => 'US', 'services' => [self::NETFLIX, self::HBO]])
+            ->call('save');
     }
 
-    public function test_only_members_can_vote(): void
+    private function friendVotes(int $movie, bool $wants): void
+    {
+        Member::query()->where('name', 'Friend')->sole()->votes()->create(['movie_id' => $movie, 'wants' => $wants]);
+    }
+
+    public function test_the_room_hears_about_it_when_everyone_agrees(): void
+    {
+        $room = $this->joinedRoom();
+        $this->friendVotes(1, true);
+
+        $room->call('rate', 1, false)
+            ->assertDontSee('You all want to watch')
+            ->call('rate', 1, true)
+            ->assertSeeInOrder(['You all want to watch', 'On Netflix Everywhere', 'Friend on Netflix', 'Me on Netflix'])
+            ->call('unrate', 1)
+            ->assertDontSee('You all want to watch');
+    }
+
+    public function test_you_cannot_vote_for_a_movie_that_does_not_match(): void
+    {
+        $this->joinedRoom()->call('rate', 2, true);
+
+        $this->assertDatabaseEmpty('votes');
+    }
+
+    public function test_only_members_can_change_the_room(): void
     {
         $room = Room::open();
         $this->addFriend($room);
 
-        Livewire::test(WatchRoom::class, ['room' => $room])->call('vote', 1);
+        Livewire::test(WatchRoom::class, ['room' => $room])
+            ->call('rate', 1, true)
+            ->call('setMood', 'scare')
+            ->call('settle');
 
         $this->assertDatabaseEmpty('votes');
+        $this->assertNull($room->refresh()->mood);
+        $this->assertNull($room->pick);
+    }
+
+    public function test_settling_never_picks_something_that_was_turned_down(): void
+    {
+        $room = $this->joinedRoom();
+        $this->friendVotes(1, false);
+
+        $room->call('rate', 1, true)
+            ->call('settle')
+            ->assertSeeInOrder(['Tonight', 'On HBO In The US'])
+            ->call('clearPick')
+            ->assertDontSee('Tonight you');
+    }
+
+    public function test_picking_another_gives_a_different_movie(): void
+    {
+        $room = $this->joinedRoom()->call('settle');
+        $first = Room::sole()->pick;
+        $room->call('settle');
+
+        $this->assertNotSame($first, Room::sole()->pick);
+    }
+
+    public function test_mood_and_time_narrow_the_search(): void
+    {
+        $this->joinedRoom()->call('setMood', 'scare')->call('setMinutes', 90)->call('setMinutes', 90);
+
+        Http::assertSent(fn (Request $request) => ($request->data()['with_genres'] ?? null) === '27'
+            && ($request->data()['with_runtime.lte'] ?? null) === '90');
+    }
+
+    public function test_unknown_moods_and_times_are_ignored(): void
+    {
+        $this->joinedRoom()->call('setMood', 'nonsense')->call('setMinutes', 7)->assertOk();
+
+        $this->assertSame([], Room::sole()->filters());
+    }
+
+    public function test_everyone_gets_their_own_color(): void
+    {
+        $room = Room::open();
+        $details = ['name' => 'A', 'region' => 'US', 'services' => [self::NETFLIX]];
+        [$first, $second] = [$room->join($details), $room->join($details)];
+        $first->delete();
+
+        $this->assertSame([0, 1, 0], [$first->color, $second->color, $room->join($details)->color]);
     }
 
     public function test_details_are_validated(): void
@@ -167,7 +235,7 @@ class RoomsTest extends TestCase
         Livewire::test(WatchRoom::class, ['room' => $room])
             ->set(['name' => 'Me', 'region' => 'US', 'services' => [self::NETFLIX]])
             ->call('save')
-            ->call('vote', 1)
+            ->call('rate', 1, true)
             ->call('leave')
             ->assertSee('Join the room');
 

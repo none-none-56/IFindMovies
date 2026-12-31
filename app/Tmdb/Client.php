@@ -89,9 +89,10 @@ class Client
      * A page of movies streaming on any of the services, most popular first.
      *
      * @param  list<int>  $services
+     * @param  array<string, string>  $filters  Extra TMDB filters, such as genres
      * @return array{total: int, pages: int, movies: Collection<int, Title>}
      */
-    public function streamingOn(string $region, array $services, int $page = 1): array
+    public function streamingOn(string $region, array $services, int $page = 1, array $filters = []): array
     {
         $response = $this->cached('discover/movie', [
             'watch_region' => $region,
@@ -99,6 +100,7 @@ class Client
             'with_watch_monetization_types' => implode('|', self::STREAMING),
             'sort_by' => 'popularity.desc',
             'page' => (string) $page,
+            ...$filters,
         ], self::HOUR);
 
         return [

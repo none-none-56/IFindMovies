@@ -24,10 +24,10 @@ class WhereToWatchTest extends TestCase
     {
         Livewire::test(WhereToWatch::class, ['type' => 'movie', 'id' => 1])
             ->assertSet('region', 'US')
-            ->assertSee(['Rent', 'Apple TV', 'JustWatch'])
-            ->assertDontSee('Netflix')
+            ->assertSee(['Rent', 'Apple TV'])
+            ->assertDontSee('Stream</h3>', escape: false)
             ->set('region', 'SE')
-            ->assertSee(['Stream', 'Netflix', 'https://example.com/se'])
+            ->assertSee(['Stream', 'https://example.com/se', 'in 1 country'])
             ->assertDontSee('Apple TV')
             ->set('region', 'NL')
             ->assertSee('Not available in Netherlands right now.');
@@ -42,6 +42,6 @@ class WhereToWatchTest extends TestCase
 
     public function test_it_guesses_the_country_from_the_browser(): void
     {
-        $this->get('/movies/1', ['Accept-Language' => 'sv-SE,sv;q=0.9'])->assertOk()->assertSee('Netflix');
+        $this->get('/movies/1', ['Accept-Language' => 'sv-SE,sv;q=0.9'])->assertOk()->assertSee('Stream</h3>', escape: false);
     }
 }

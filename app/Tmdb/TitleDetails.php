@@ -20,6 +20,7 @@ readonly class TitleDetails
         public string $title,
         public string $overview,
         public ?string $poster,
+        public ?string $backdrop,
         public ?CarbonImmutable $releaseDate,
         public ?string $length,
         public ?int $score,
@@ -40,6 +41,7 @@ readonly class TitleDetails
             title: Title::name($data),
             overview: $data['overview'] ?? '',
             poster: Image::url($data['poster_path'] ?? null, 'w500'),
+            backdrop: Image::url($data['backdrop_path'] ?? null, 'w1280'),
             releaseDate: Title::date($data),
             length: self::length($data),
             score: Title::score($data),
@@ -65,6 +67,26 @@ readonly class TitleDetails
             'rent' => Service::list($offers['rent'] ?? []),
             'buy' => Service::list($offers['buy'] ?? []),
         ];
+    }
+
+    /**
+     * Countries where each service streams it, most countries first.
+     *
+     * @return array<string, int>
+     */
+    public function reach(): array
+    {
+        $reach = [];
+
+        foreach (array_keys($this->offers) as $region) {
+            foreach ($this->offersIn($region)['stream'] as $service) {
+                $reach[$service->name] = ($reach[$service->name] ?? 0) + 1;
+            }
+        }
+
+        arsort($reach);
+
+        return $reach;
     }
 
     /** @param  array<string, mixed>  $data */

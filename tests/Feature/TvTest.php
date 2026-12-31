@@ -17,7 +17,7 @@ class TvTest extends TestCase
 
         $this->get('/tv')
             ->assertOk()
-            ->assertSee(['Fake Show', 'May 06, 2019', 'Comedy', route('tv.show', 4)]);
+            ->assertSee(['Fake Show', '2019', route('tv.show', 4)]);
     }
 
     public function test_it_shows_seasons_and_creators(): void

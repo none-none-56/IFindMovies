@@ -8,11 +8,6 @@ use Illuminate\Http\RedirectResponse;
 
 class RoomsController extends Controller
 {
-    public function index(): View
-    {
-        return view('rooms.index');
-    }
-
     public function store(): RedirectResponse
     {
         return to_route('rooms.show', Room::open());

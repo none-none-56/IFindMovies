@@ -33,9 +33,12 @@ class WhereToWatch extends Component
 
     public function render(Client $tmdb): View
     {
+        $title = $tmdb->title($this->type, $this->id);
+
         return view('livewire.where-to-watch', [
             'regions' => $tmdb->regions(),
-            'offers' => $tmdb->title($this->type, $this->id)?->offersIn($this->region),
+            'offers' => $title?->offersIn($this->region),
+            'reach' => array_slice($title?->reach() ?? [], 0, 4, true),
         ]);
     }
 }

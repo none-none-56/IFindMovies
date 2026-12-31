@@ -7,28 +7,28 @@ use Tests\TestCase;
 
 class MoviesTest extends TestCase
 {
-    public function test_home_page_lists_movies(): void
+    public function test_movies_page_lists_movies(): void
     {
         $this->fakeTmdb([
             '*/movie/popular*' => Http::response(['results' => [$this->movie()]]),
             '*/movie/now_playing*' => Http::response(['results' => [$this->movie(['id' => 2, 'title' => 'Second Movie'])]]),
         ]);
 
-        $this->get('/')
+        $this->get('/movies')
             ->assertOk()
-            ->assertSeeInOrder(['Popular movies', 'Fake Movie', '82%', 'Jul 24, 2020', 'Comedy', 'Now playing', 'Second Movie'])
+            ->assertSeeInOrder(['Popular movies', 'Fake Movie', '82%', '2020', 'Now playing', 'Second Movie'])
             ->assertSee('not endorsed or certified by TMDB');
     }
 
-    public function test_home_page_is_served_from_cache(): void
+    public function test_movies_page_is_served_from_cache(): void
     {
         $this->fakeTmdb([
             '*/movie/popular*' => Http::response(['results' => []]),
             '*/movie/now_playing*' => Http::response(['results' => []]),
         ]);
 
-        $this->get('/')->assertOk();
-        $this->get('/')->assertOk();
+        $this->get('/movies')->assertOk();
+        $this->get('/movies')->assertOk();
 
         Http::assertSentCount(3);
     }
@@ -43,12 +43,12 @@ class MoviesTest extends TestCase
             '*/movie/now_playing*' => Http::response(['results' => []]),
         ]);
 
-        $this->get('/')->assertOk();
+        $this->get('/movies')->assertOk();
 
         $up = false;
         $this->travel(2)->hours();
 
-        $this->get('/')->assertOk()->assertSee('Fake Movie');
+        $this->get('/movies')->assertOk()->assertSee('Fake Movie');
     }
 
     public function test_movie_page_shows_details(): void
@@ -87,7 +87,6 @@ class MoviesTest extends TestCase
 
         $this->get('/movies/1')
             ->assertOk()
-            ->assertSee('No image')
             ->assertDontSee(['Play trailer', '82%', 'Images']);
     }
 
@@ -103,7 +102,7 @@ class MoviesTest extends TestCase
     {
         $this->fakeTmdb(['*/movie/popular*' => Http::response(status: 500)]);
 
-        $this->get('/')->assertServiceUnavailable()->assertSee('Movies are unavailable');
+        $this->get('/movies')->assertServiceUnavailable()->assertSee('Movies are unavailable');
     }
 
     public function test_connection_failure_shows_a_friendly_page(): void

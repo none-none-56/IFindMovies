@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Member;
 use App\Models\Room;
 use App\Rooms\Matcher;
+use App\Rooms\Mood;
 use App\Tmdb\Client;
 use App\Tmdb\Service;
 use App\Tmdb\Title;
@@ -17,6 +18,8 @@ use Livewire\Component;
 class WatchRoom extends Component
 {
     use RemembersRegion;
+
+    public const MINUTES = [90, 120, 150];
 
     #[Locked]
     public Room $room;
@@ -67,7 +70,7 @@ class WatchRoom extends Component
 
             return;
         } else {
-            session([$this->sessionKey() => $this->room->members()->create($details)->id]);
+            session([$this->sessionKey() => $this->room->join($details)->id]);
         }
 
         $this->rememberRegion($this->region);
@@ -94,16 +97,54 @@ class WatchRoom extends Component
         $this->reset('name', 'services', 'editing');
     }
 
-    public function vote(Matcher $matcher, int $movieId): void
+    /** Says whether you'd watch a movie. Saying it twice changes nothing. */
+    public function rate(Matcher $matcher, int $movieId, bool $wants): void
     {
         $member = $this->member();
 
-        if (! $member || ! $this->matches($matcher, $this->members())['movies']->contains('id', $movieId)) {
+        if ($member && $this->matches($matcher, $this->members())['movies']->contains('id', $movieId)) {
+            $member->votes()->updateOrCreate(['movie_id' => $movieId], ['wants' => $wants]);
+        }
+    }
+
+    public function unrate(int $movieId): void
+    {
+        $this->member()?->votes()->where('movie_id', $movieId)->delete();
+    }
+
+    public function setMood(?string $mood): void
+    {
+        $this->filter(['mood' => $mood ? Mood::tryFrom($mood) : null]);
+    }
+
+    public function setMinutes(?int $minutes): void
+    {
+        $this->filter(['max_minutes' => in_array($minutes, self::MINUTES, true) ? $minutes : null]);
+    }
+
+    /** Picks one of the best liked movies at random, for the whole room. */
+    public function settle(Matcher $matcher): void
+    {
+        if (! $this->member()) {
             return;
         }
 
-        if (! $member->votes()->where('movie_id', $movieId)->delete()) {
-            $member->votes()->createOrFirst(['movie_id' => $movieId]);
+        $members = $this->members();
+        $options = $this->favorites($this->matches($matcher, $members)['movies'], $members);
+
+        if ($options->count() > 1) {
+            $options = $options->reject(fn (Title $movie) => $movie->id === $this->room->pick);
+        }
+
+        if ($options->isNotEmpty()) {
+            $this->room->update(['pick' => $options->random()->id, 'pick_round' => $this->room->pick_round + 1]);
+        }
+    }
+
+    public function clearPick(): void
+    {
+        if ($this->member()) {
+            $this->room->update(['pick' => null]);
         }
     }
 
@@ -119,6 +160,11 @@ class WatchRoom extends Component
         $choosing = ! $member || $this->editing;
         $regions = $tmdb->regions();
         $matches = $choosing || $members->count() < 2 ? null : $this->matches($matcher, $members);
+        $movies = $matches['movies'] ?? collect();
+        $fans = $this->fans($members);
+        $agreed = $movies->filter(fn (Title $movie) => count($fans[$movie->id] ?? []) === $members->count())->values();
+        $pick = $movies->firstWhere('id', $this->room->pick);
+        $answered = $member ? $member->votes->pluck('wants', 'movie_id') : collect();
 
         return view('livewire.watch-room', [
             'member' => $member,
@@ -126,16 +172,68 @@ class WatchRoom extends Component
             'choosing' => $choosing,
             'regions' => $regions,
             'available' => $choosing && isset($regions[$this->region]) ? $tmdb->services($this->region) : collect(),
-            'serviceNames' => $members->mapWithKeys(fn (Member $other) => [$other->id => $tmdb->services($other->region)
-                ->whereIn('id', $other->services)
-                ->map(fn (Service $service) => $service->name)
-                ->implode(', ')]),
+            'serviceNames' => $members->mapWithKeys(fn (Member $other) => [$other->id => $this->serviceNames($tmdb, $other)]),
             'matches' => $matches,
-            'voters' => $voters = $this->voters($members),
-            'favorites' => $matches ? $matches['movies']
-                ->filter(fn (Title $movie) => isset($voters[$movie->id]))
-                ->sortByDesc(fn (Title $movie) => count($voters[$movie->id])) : collect(),
+            'movies' => $movies,
+            'answered' => $answered,
+            'deck' => $movies->reject(fn (Title $movie) => $answered->has($movie->id))->take(3)->values(),
+            'fans' => $fans,
+            'liked' => $movies->filter(fn (Title $movie) => isset($fans[$movie->id]))
+                ->sortByDesc(fn (Title $movie) => count($fans[$movie->id]))->take(6)->values(),
+            'agreed' => $agreed,
+            'pick' => $pick,
+            'winner' => $winner = $pick ?? $agreed->first(),
+            'watchOn' => $winner ? $this->watchOn($tmdb, $members, $winner) : [],
+            'reel' => $pick ? $this->favorites($movies, $members)->take(8)->map->poster('w342')->filter()->values() : collect(),
         ]);
+    }
+
+    /** @param  array<string, mixed>  $filter */
+    private function filter(array $filter): void
+    {
+        if ($this->member()) {
+            $this->room->update([...$filter, 'pick' => null]);
+            $this->reset('pages');
+        }
+    }
+
+    /**
+     * The movies with the most votes that nobody turned down, or all of those if there are no votes.
+     *
+     * @param  Collection<int, Title>  $movies
+     * @param  Collection<int, Member>  $members
+     * @return Collection<int, Title>
+     */
+    private function favorites(Collection $movies, Collection $members): Collection
+    {
+        $fans = $this->fans($members);
+        $refused = $members->flatMap(fn (Member $member) => $member->votes->where('wants', false)->pluck('movie_id'));
+        $left = $movies->reject(fn (Title $movie) => $refused->contains($movie->id));
+        $most = $left->max(fn (Title $movie) => count($fans[$movie->id] ?? []));
+
+        return $left->filter(fn (Title $movie) => count($fans[$movie->id] ?? []) === $most)->values();
+    }
+
+    /**
+     * @param  Collection<int, Member>  $members
+     * @return array<int, string> Service names by member id
+     */
+    private function watchOn(Client $tmdb, Collection $members, Title $movie): array
+    {
+        $services = $tmdb->streamingServices([$movie->id])[$movie->id] ?? [];
+
+        return $members->mapWithKeys(fn (Member $member) => [
+            $member->id => $this->serviceNames($tmdb, $member, $services[$member->region] ?? []),
+        ])->all();
+    }
+
+    /** @param  ?list<int>  $only */
+    private function serviceNames(Client $tmdb, Member $member, ?array $only = null): string
+    {
+        return $tmdb->services($member->region)
+            ->whereIn('id', $only === null ? $member->services : array_intersect($member->services, $only))
+            ->map(fn (Service $service) => $service->name)
+            ->implode(', ');
     }
 
     private function sessionKey(): string
@@ -162,23 +260,23 @@ class WatchRoom extends Component
      */
     private function matches(Matcher $matcher, Collection $members): array
     {
-        return $matcher->find($members, $this->pages);
+        return $matcher->find($members, $this->pages, $this->room->filters());
     }
 
     /**
      * @param  Collection<int, Member>  $members
-     * @return array<int, list<string>> Names by movie id
+     * @return array<int, list<Member>> Who wants to watch each movie, by movie id
      */
-    private function voters(Collection $members): array
+    private function fans(Collection $members): array
     {
-        $voters = [];
+        $fans = [];
 
         foreach ($members as $member) {
-            foreach ($member->votes as $vote) {
-                $voters[$vote->movie_id][] = $member->name;
+            foreach ($member->votes->where('wants', true) as $vote) {
+                $fans[$vote->movie_id][] = $member;
             }
         }
 
-        return $voters;
+        return $fans;
     }
 }

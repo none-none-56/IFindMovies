@@ -15,6 +15,8 @@ readonly class Title
         public ?CarbonImmutable $releaseDate,
         public ?int $score,
         public array $genres,
+        public string $overview = '',
+        public ?string $backdropPath = null,
     ) {}
 
     /**
@@ -33,6 +35,8 @@ readonly class Title
             releaseDate: self::date($data),
             score: self::score($data),
             genres: array_values(array_intersect_key($genres, array_flip($data['genre_ids'] ?? []))),
+            overview: $data['overview'] ?? '',
+            backdropPath: $data['backdrop_path'] ?? null,
         );
     }
 
@@ -61,6 +65,11 @@ readonly class Title
     public function url(): string
     {
         return route($this->type === 'tv' ? 'tv.show' : 'movies.show', $this->id);
+    }
+
+    public function backdrop(): ?string
+    {
+        return Image::url($this->backdropPath, 'w1280');
     }
 
     public function poster(string $size = 'w500'): ?string

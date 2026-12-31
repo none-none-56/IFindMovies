@@ -10,12 +10,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string $region
  * @property list<int> $services
+ * @property int $color
  */
 class Member extends Model
 {
-    protected $fillable = ['name', 'region', 'services'];
+    protected $fillable = ['name', 'region', 'services', 'color'];
 
     protected $casts = ['services' => 'array'];
+
+    protected $attributes = ['color' => 0];
 
     /** @return HasMany<Vote, $this> */
     public function votes(): HasMany
