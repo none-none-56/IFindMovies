@@ -40,6 +40,11 @@ abstract class TestCase extends BaseTestCase
         Http::fake([
             ...$responses,
             '*/genre/*/list*' => Http::response(['genres' => [['id' => 35, 'name' => 'Comedy']]]),
+            '*/watch/providers/regions*' => Http::response(['results' => [
+                ['iso_3166_1' => 'US', 'english_name' => 'United States of America'],
+                ['iso_3166_1' => 'SE', 'english_name' => 'Sweden'],
+                ['iso_3166_1' => 'NL', 'english_name' => 'Netherlands'],
+            ]]),
         ]);
     }
 }

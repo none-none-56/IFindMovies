@@ -52,9 +52,20 @@ class Client
 
     public function title(string $type, int $id): ?TitleDetails
     {
-        $title = $this->find("{$type}/{$id}", ['append_to_response' => 'credits,videos,images']);
+        $title = $this->find("{$type}/{$id}", ['append_to_response' => 'credits,videos,images,watch/providers']);
 
         return $title ? TitleDetails::fromApi($type, $title) : null;
+    }
+
+    /** @return array<string, string> Country names by two-letter code */
+    public function regions(): array
+    {
+        $regions = array_column(
+            $this->cached('watch/providers/regions', [], self::DAY)['results'] ?? [], 'english_name', 'iso_3166_1',
+        );
+        asort($regions);
+
+        return $regions;
     }
 
     /** @return Collection<int, Person> */

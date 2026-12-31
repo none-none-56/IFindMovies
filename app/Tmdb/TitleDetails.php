@@ -12,6 +12,7 @@ readonly class TitleDetails
      * @param  list<array{name: string, job: string}>  $crew
      * @param  list<array{id: int, name: string, character: string, photo: ?string}>  $cast
      * @param  list<array{thumb: string, full: string}>  $images
+     * @param  array<string, array<string, mixed>>  $offers  Streaming, rent and buy options by country code
      */
     public function __construct(
         public string $type,
@@ -27,6 +28,7 @@ readonly class TitleDetails
         public array $cast,
         public array $images,
         public ?string $trailer,
+        public array $offers,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -48,7 +50,21 @@ readonly class TitleDetails
             cast: self::cast($data['credits']['cast'] ?? []),
             images: self::images($data['images']['backdrops'] ?? []),
             trailer: self::trailer($data['videos']['results'] ?? []),
+            offers: $data['watch/providers']['results'] ?? [],
         );
+    }
+
+    /** @return array{link: ?string, stream: list<Service>, rent: list<Service>, buy: list<Service>} */
+    public function offersIn(string $region): array
+    {
+        $offers = $this->offers[$region] ?? [];
+
+        return [
+            'link' => $offers['link'] ?? null,
+            'stream' => Service::list([...$offers['flatrate'] ?? [], ...$offers['free'] ?? [], ...$offers['ads'] ?? []]),
+            'rent' => Service::list($offers['rent'] ?? []),
+            'buy' => Service::list($offers['buy'] ?? []),
+        ];
     }
 
     /** @param  array<string, mixed>  $data */

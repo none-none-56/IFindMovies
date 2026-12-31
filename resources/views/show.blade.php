@@ -54,6 +54,8 @@
         </div>
     </section>
 
+    <livewire:where-to-watch :type="$title->type" :id="$title->id" />
+
     @if ($title->cast)
         <section class="border-b border-gray-800">
             <div class="container mx-auto px-4 py-12">
