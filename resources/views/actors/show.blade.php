@@ -3,42 +3,46 @@
 @section('title', $person->name)
 
 @section('content')
-    <div class="container mx-auto flex flex-col gap-10 px-4 py-12 md:flex-row md:gap-16">
-        <div class="w-64 shrink-0 md:w-80">
-            <x-poster :src="$person->photo" :alt="$person->name" />
+    <div class="mx-auto max-w-7xl space-y-20 px-4 pt-6 sm:px-6">
+        <div class="grid gap-10 md:grid-cols-[20rem_1fr] md:gap-16">
+            <div class="relative isolate w-64 md:w-full">
+                @if ($person->photo)
+                    <img src="{{ $person->photo }}" alt="{{ $person->name }}" class="aspect-square w-full rounded-full object-cover object-[50%_20%]">
+                @else
+                    <div class="aspect-square w-full rounded-full bg-line"></div>
+                @endif
+                <div class="circle gel-1 absolute -right-6 -bottom-6 -z-10 w-3/5" style="aspect-ratio: 1" aria-hidden="true"></div>
+            </div>
+            <div class="min-w-0 self-center">
+                <h1 class="font-display text-4xl leading-tight font-bold lg:text-6xl">{{ $person->name }}</h1>
+                @if ($person->life)
+                    <p class="mt-4 text-soft">{{ $person->life }}</p>
+                @endif
+                <p class="mt-6 max-w-prose whitespace-pre-line">{{ $person->biography ?: 'No biography yet.' }}</p>
+            </div>
         </div>
 
-        <div class="min-w-0 grow">
-            <h1 class="text-4xl font-bold">{{ $person->name }}</h1>
-            @if ($person->life)
-                <p class="mt-3 text-sm text-gray-400">{{ $person->life }}</p>
-            @endif
-            <p class="mt-8 max-w-prose whitespace-pre-line text-gray-300">{{ $person->biography ?: 'No biography yet.' }}</p>
-        </div>
-    </div>
-
-    @if ($person->knownFor)
-        <div class="container mx-auto px-4 pb-12">
+        @if ($person->knownFor)
             <x-title-grid title="Known for" :titles="$person->knownFor" />
-        </div>
-    @endif
+        @endif
 
-    @if ($person->credits)
-        <section class="container mx-auto px-4 pb-12">
-            <h2 class="text-lg font-bold tracking-wider text-orange-400 uppercase">All roles</h2>
-            <ul class="mt-6 space-y-2">
-                @foreach ($person->credits as $credit)
-                    <li class="flex gap-4">
-                        <span class="w-12 shrink-0 text-gray-400">{{ $credit['title']->releaseDate?->year ?? 'TBA' }}</span>
-                        <span>
-                            <a href="{{ $credit['title']->url() }}" class="hover:underline">{{ $credit['title']->title }}</a>
-                            @if ($credit['character'])
-                                <span class="text-gray-400">as {{ $credit['character'] }}</span>
-                            @endif
-                        </span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
+        @if ($person->credits)
+            <section>
+                <h2 class="font-display text-2xl font-semibold">All roles</h2>
+                <ul class="mt-6 max-w-3xl divide-y divide-line">
+                    @foreach ($person->credits as $credit)
+                        <li class="flex gap-6 py-3">
+                            <span class="w-10 shrink-0 text-soft tabular-nums">{{ $credit['title']->releaseDate?->year ?? 'TBA' }}</span>
+                            <span>
+                                <a href="{{ $credit['title']->url() }}" class="font-semibold hover:underline">{{ $credit['title']->title }}</a>
+                                @if ($credit['character'])
+                                    <span class="text-soft">as {{ $credit['character'] }}</span>
+                                @endif
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+    </div>
 @endsection

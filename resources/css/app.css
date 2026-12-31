@@ -1,11 +1,100 @@
 @import 'tailwindcss';
-@import '@fontsource/lato/400.css';
-@import '@fontsource/lato/700.css';
+@import '@fontsource-variable/unbounded';
+@import '@fontsource-variable/onest';
 
-@theme {
-    --font-sans: 'Lato', ui-sans-serif, system-ui, sans-serif;
+@theme static {
+    --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Unbounded Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-paper: #f4f5fb;
+    --color-ink: #1a1446;
+    --color-soft: #5a5482;
+    --color-line: #d5d5e8;
+    --color-pink: #ff7aa8;
+    --color-sun: #ffd23f;
+    --color-sky: #6fb1ff;
 }
+
+/* Every member of a room gets one of these. Ink text is readable on all of them. */
+.gel-0 { --gel: #ff7aa8; }
+.gel-1 { --gel: #6fb1ff; }
+.gel-2 { --gel: #ffd23f; }
+.gel-3 { --gel: #4fd6a0; }
+.gel-4 { --gel: #ff9a4d; }
+.gel-5 { --gel: #b79bff; }
+.gel-6 { --gel: #4fd3e0; }
+.gel-7 { --gel: #ff7b6e; }
+.gel-8 { --gel: #c4e34b; }
+.gel-9 { --gel: #e79bea; }
 
 [x-cloak] {
     display: none !important;
+}
+
+:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+}
+
+/* A transparent color, like the filters on stage lights. Where two overlap, they mix. */
+.circle {
+    border-radius: 50%;
+    background: var(--gel);
+    mix-blend-mode: multiply;
+}
+
+/* Two catalogues. --shared goes from 0 to 1 and pulls the circles together. */
+.venn {
+    --size: 100%;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    width: min(100%, 25rem);
+    margin-inline: auto;
+    aspect-ratio: 100 / 164;
+}
+
+.venn > .circle {
+    position: absolute;
+    z-index: -1;
+    width: var(--size);
+    aspect-ratio: 1;
+    transition: translate 0.9s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.venn > .circle:first-child { top: 0; translate: 0 calc(var(--shared) * 4%); }
+.venn > .circle:nth-child(2) { bottom: 0; translate: 0 calc(var(--shared) * -4%); }
+
+@media (width >= 64rem) {
+    .venn {
+        --size: 61%;
+        grid-template: none / 39fr 22fr 39fr;
+        align-items: center;
+        width: min(100%, 68rem);
+        aspect-ratio: 100 / 61;
+    }
+
+    .venn > .circle:first-child { left: 0; translate: calc(var(--shared) * 7%) 0; }
+    .venn > .circle:nth-child(2) { right: 0; bottom: auto; top: 0; translate: calc(var(--shared) * -7%) 0; }
+}
+
+/* The moment a room agrees: everyone's circles slide in and meet behind the poster. */
+.meet > .circle {
+    --angle: calc(360deg / var(--count) * var(--i) - 90deg);
+    position: absolute;
+    inset: 12%;
+    transform: rotate(var(--angle)) translateX(22%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .meet > .circle { animation: meet 0.9s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
+}
+
+@keyframes meet {
+    from { transform: rotate(var(--angle)) translateX(130%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { transition-duration: 0.01ms !important; }
 }

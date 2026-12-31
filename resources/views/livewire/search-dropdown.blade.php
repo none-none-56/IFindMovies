@@ -1,4 +1,4 @@
-<div class="relative w-full sm:w-72" x-data="{ open: false }"
+<div class="relative w-full" x-data="{ open: false }"
     @click.outside="open = false"
     @focusout="if (! $el.contains($event.relatedTarget)) open = false"
     @keydown.escape.prevent="open = false"
@@ -11,17 +11,17 @@
     <input wire:model.live.debounce.400ms="search" x-ref="search" type="search" maxlength="100" autocomplete="off"
         aria-label="Search movies, TV shows and actors" placeholder="Search (press /)"
         @focus="open = true" @input="open = true"
-        class="w-full rounded-full bg-gray-800 px-4 py-2 text-sm placeholder:text-gray-400 focus:outline-2 focus:outline-orange-400">
+        class="w-full rounded-full border-2 border-line bg-white px-4 py-2 placeholder:text-soft focus:border-ink focus:outline-none">
 
     @if (mb_strlen($query) > 1)
-        <div x-show="open" x-cloak class="absolute z-10 mt-2 w-full overflow-hidden rounded bg-gray-800 text-sm shadow-lg"
+        <div x-show="open" x-cloak class="absolute z-10 mt-2 w-full overflow-hidden rounded-lg border-2 border-ink bg-white text-sm"
             wire:loading.class="opacity-60">
             @if ($failed)
                 <p class="p-3">Search isn't working right now. Try again in a minute.</p>
             @else
                 @forelse ($results as $result)
                     <a href="{{ $result->url }}" wire:key="{{ $result->key }}"
-                        class="flex items-center gap-3 border-b border-gray-700 p-3 last:border-0 hover:bg-gray-700 focus:bg-gray-700">
+                        class="flex items-center gap-3 border-b border-line p-3 last:border-0 hover:bg-paper focus:bg-paper">
                         <span class="w-8 shrink-0">
                             @if ($result->image)
                                 <img src="{{ $result->image }}" alt="" class="rounded">
@@ -29,7 +29,7 @@
                         </span>
                         <span>
                             {{ $result->name }}
-                            <span class="block text-xs text-gray-400">{{ $result->detail }}</span>
+                            <span class="block text-xs text-soft">{{ $result->detail }}</span>
                         </span>
                     </a>
                 @empty
