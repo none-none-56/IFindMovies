@@ -2,7 +2,13 @@
 
 [![CI](https://github.com/none-none-56/IFindMovies/actions/workflows/ci.yml/badge.svg)](https://github.com/none-none-56/IFindMovies/actions/workflows/ci.yml)
 
-Browse popular and now playing movies, search, and see cast, images and trailers. Built with Laravel, Livewire and Tailwind CSS, using data from [TMDB](https://www.themoviedb.org).
+**What can we all watch?** Every country gets different movies, even on the same streaming service. Open a room and send the link to your friends. Everyone picks their country and services, and you only see the movies all of you can stream. Then you vote.
+
+There are no accounts, and rooms are deleted after a week.
+
+You can also browse movies, TV shows and actors, watch trailers, and check where something is streaming in any country.
+
+Built with Laravel, Livewire and Tailwind CSS, using data from [TMDB](https://www.themoviedb.org) and [JustWatch](https://www.justwatch.com).
 
 ## Run it
 
@@ -19,7 +25,14 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Put your token in `.env` as `TMDB_TOKEN`, then run `php artisan serve` and open http://localhost:8000.
+Put your token in `.env` as `TMDB_TOKEN`, then:
+
+```console
+php artisan migrate --force
+php artisan serve
+```
+
+Open http://localhost:8000. Rooms are kept in a SQLite file, so there is no database to set up.
 
 ### With Docker
 
@@ -41,9 +54,9 @@ composer test
 
 The tests use fake TMDB responses, so they don't need a token.
 
-## Next
+## How matching works
 
-The plan is to answer one question: what can we all watch? Friends in different countries open a shared link, pick their country and streaming services, and vote on the movies everyone can stream.
+A match has to be in everyone's catalogue, so the app starts with the person who has the fewest movies and checks each of those against everyone else. Rent and buy options don't count. If TMDB can't say where a movie is streaming, it's left out instead of guessed.
 
 ## License
 
