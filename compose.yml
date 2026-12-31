@@ -7,4 +7,9 @@ services:
             APP_KEY: ${APP_KEY:?Run php artisan key:generate --show}
             APP_URL: http://localhost:8080
             TMDB_TOKEN: ${TMDB_TOKEN:?Get one at themoviedb.org/settings/api}
+        volumes:
+            - data:/app/storage/app
         restart: unless-stopped
+
+volumes:
+    data:
